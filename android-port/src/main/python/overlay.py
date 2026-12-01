@@ -22,8 +22,6 @@ from android.util import Log
 from android.view import WindowManager
 from android.widget import ImageView
 
-from core import MAX_HEIGHT_GROWTH, MIN_TEXT_PX, fit_size, luminance
-
 TAG = "Translator"
 
 
@@ -93,21 +91,12 @@ class Overlay:
             width = right - left
             if width <= 0:
                 continue
-            self._fill_paint.setColor(item.color)
+            self._fill_paint.setColor(0xAA000000)
             self._canvas.drawRect(left, top, right, bottom, self._fill_paint)
 
-            size = fit_size(
-                MIN_TEXT_PX,
-                item.start_size,
-                (bottom - top) * MAX_HEIGHT_GROWTH,
-                lambda s: self._layout(item.text, width, s).getHeight(),
-            )
+            size = max(12, int(item.start_size))
             layout = self._layout(item.text, width, size)
-            # Светлый текст на тёмном читается лучше, и наоборот: порог
-            # грубый, фон мы закрашиваем сами, чужой дизайн не угадываем.
-            self._text_paint.setColor(
-                Color.WHITE if luminance(item.color) < 0.45 else Color.BLACK
-            )
+            self._text_paint.setColor(Color.WHITE)
             dy = ((bottom - top) - layout.getHeight()) / 2.0
             self._canvas.save()
             self._canvas.translate(left, top + dy)
