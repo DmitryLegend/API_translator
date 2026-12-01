@@ -42,8 +42,8 @@ from podstrochnik_core import (
 )
 
 import mss
-from PySide6.QtCore import Qt, QTimer, Signal, QObject
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtCore import Qt, QTimer, Signal, QObject, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -119,13 +119,43 @@ def app_icon() -> QIcon:
     return QIcon(pix)
 
 
-def log_error(text: str) -> None:
-    """При --noconsole errors не видны — пишем их в файл рядом с конфигом."""
+def log_line(level: str, text: str) -> None:
+    """При --noconsole вывод не виден — пишем шаги загрузки и ошибки в файл."""
     try:
         LOG.parent.mkdir(parents=True, exist_ok=True)
         with LOG.open("a", encoding="utf-8") as f:
-            f.write(text.rstrip() + "\n")
+            f.write(
+                f"{time.strftime('%Y-%m-%d %H:%M:%S')} [{level}] {text.rstrip()}\n"
+            )
     except OSError:
+        pass
+
+
+def log_info(text: str) -> None:
+    log_line("INFO", text)
+
+
+def log_error(text: str) -> None:
+    log_line("ERROR", text)
+
+
+def splash_text(text: str) -> None:
+    """Меняем подпись на картинке загрузки PyInstaller, если она активна."""
+    try:
+        import pyi_splash
+
+        pyi_splash.update_text(text)
+    except (ImportError, AttributeError):
+        pass
+
+
+def splash_close() -> None:
+    """Без этого сплэш остаётся поверх готового окна."""
+    try:
+        import pyi_splash
+
+        pyi_splash.close()
+    except (ImportError, AttributeError):
         pass
 
 
@@ -575,6 +605,8 @@ class Panel(QWidget):
         self.toggle = QPushButton("Запустить")
         self.settings = QPushButton("Ключ DeepL")
         self.settings.setObjectName("secondary")
+        self.log_button = QPushButton("Лог")
+        self.log_button.setObjectName("secondary")
         self.quit = QPushButton("Выход")
         self.quit.setObjectName("quit")
 
@@ -582,6 +614,7 @@ class Panel(QWidget):
         buttons.setSpacing(10)
         buttons.addWidget(self.toggle, 2)
         buttons.addWidget(self.settings, 2)
+        buttons.addWidget(self.log_button, 1)
         buttons.addWidget(self.quit, 1)
 
         hint = QLabel("F8 — запуск и остановка")
@@ -609,6 +642,7 @@ class Panel(QWidget):
 
         self.toggle.clicked.connect(self.start_stop)
         self.settings.clicked.connect(self.edit_key)
+        self.log_button.clicked.connect(self.open_log)
         self.quit.clicked.connect(self.shutdown)
         QTimer.singleShot(0, self.start_shortcut)
 
@@ -661,6 +695,10 @@ class Panel(QWidget):
         if self.ask_key():
             self.status.setText("ключ сохранён")
 
+    def open_log(self) -> None:
+        log_info("открыт просмотр лога")
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(LOG)))
+
     def start_stop(self) -> None:
         if self.pipeline.running:
             self.pipeline.stop()
@@ -684,15 +722,22 @@ class Panel(QWidget):
 
 
 def main() -> int:
+    log_info("запуск")
+    splash_text("Загрузка настроек…")
     cfg = Config().load()
+    log_info("настройки загружены")
+
+    splash_text("Загрузка интерфейса…")
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.setStyleSheet(MATERIAL_DARK)
     app.setWindowIcon(app_icon())
+    log_info("Qt готов")
 
     def fatal(exc_type, exc, tb) -> None:
         text = "".join(traceback.format_exception(exc_type, exc, tb))
         log_error(text)
+        splash_close()
         try:
             QMessageBox.critical(
                 None, "Подстрочник", "Ошибка запуска.\nПодробности: " + str(LOG)
@@ -701,10 +746,25 @@ def main() -> int:
             pass
 
     sys.excepthook = fatal
+
+    splash_text("Создание панели…")
     panel = Panel(cfg)
+    log_info("панель создана")
+    panel.status.setText("загрузка интерфейса…")
+    app.processEvents()
+
+    splash_text("Показ окна…")
     panel.show()
+    app.processEvents()
+    log_info("окно показано")
+
     if not cfg.deepl_key:
         panel.status.setText("нужен ключ DeepL — нажмите «Ключ DeepL»")
+        log_info("ключ DeepL не задан")
+    else:
+        panel.status.setText("готово")
+    log_info("готово")
+    splash_close()
     return app.exec()
 
 

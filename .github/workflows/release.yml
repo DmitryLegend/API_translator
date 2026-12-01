@@ -198,12 +198,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r desktop/requirements.txt pyinstaller
           # Быстрый вариант: папка не распаковывается заново при каждом запуске.
-          pyinstaller --onedir --noconsole --noconfirm --clean --name podstrochnik --icon desktop/app.ico --splash desktop/splash.png --distpath dist_fast --workpath build_fast desktop/podstrochnik.py
+          pyinstaller --onedir --noconsole --noconfirm --clean --name podstrochnik --icon desktop/app.ico --distpath dist_fast --workpath build_fast desktop/podstrochnik.py
           # Один файл оставляем для тех, кому важен именно одиночный exe.
-          pyinstaller --onefile --noconsole --noconfirm --clean --name podstrochnik --icon desktop/app.ico --splash desktop/splash.png --distpath dist --workpath build desktop/podstrochnik.py
+          pyinstaller --onefile --noconsole --noconfirm --clean --name podstrochnik --icon desktop/app.ico --distpath dist --workpath build desktop/podstrochnik.py
       - name: Упаковать в zip
         run: |
-          7z a -bso0 -bsp0 dist\podstrochnik-win-x64.zip dist_fast\podstrochnik
+          Push-Location dist_fast
+          7z a -bso0 -bsp0 ..\dist\podstrochnik-win-x64.zip podstrochnik
+          Pop-Location
       - uses: actions/upload-artifact@v4
         with:
           name: windows-files
