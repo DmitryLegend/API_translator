@@ -197,7 +197,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r desktop/requirements.txt pyinstaller
-          pyinstaller --onefile --noconsole --noconfirm --clean --name podstrochnik --icon desktop/app.ico --distpath dist --workpath build desktop/podstrochnik.py
+          pyinstaller --onefile --noconsole --noconfirm --clean --name podstrochnik --icon desktop/app.ico --splash desktop/splash.png --distpath dist --workpath build desktop/podstrochnik.py
       - name: Упаковать в zip
         run: 7z a -bso0 -bsp0 dist\podstrochnik-win-x64.zip dist\podstrochnik.exe
       - uses: actions/upload-artifact@v4
