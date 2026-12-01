@@ -285,7 +285,7 @@ class TranslateService(
             readings, lambda b: self._sample_color(bitmap, b), now
         )
         STATE["debug"] = status
-        if changed and self._overlay is not None:
+        if changed and self._overlay_enabled():
             self._overlay.draw(items)
 
     def _sample_color(self, bitmap, box):
