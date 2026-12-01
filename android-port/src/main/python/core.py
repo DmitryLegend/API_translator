@@ -242,6 +242,32 @@ def deepl_translate(key: str, chunks: list):
         return None, f"сеть: {type(e).__name__}: {e}"
     return [t.get("text", "") for t in payload.get("translations", [])], ""
 
+
+def deepl_usage(key: str) -> tuple:
+    """Оставшийся лимит DeepL по ключу. Возвращает (инфо, ошибка)."""
+    # У бесплатного ключа суффикс «:fx» — он ходит на другой адрес.
+    host = "api-free" if key.endswith(":fx") else "api"
+    request = urllib.request.Request(
+        f"https://{host}.deepl.com/v2/usage",
+        headers={"Authorization": f"DeepL-Auth-Key {key}"},
+    )
+    try:
+        with urllib.request.urlopen(
+            request, timeout=(CONNECT_TIMEOUT_MS + READ_TIMEOUT_MS) / 1000
+        ) as resp:
+            return json.loads(resp.read().decode("utf-8")), ""
+    except urllib.error.HTTPError as e:
+        try:
+            detail = e.read().decode("utf-8", "replace")[:120]
+        except Exception:
+            detail = ""
+        finally:
+            e.close()
+        return None, f"DeepL {e.code}: {detail}"
+    except Exception as e:
+        return None, f"сеть: {type(e).__name__}: {e}"
+
+
 # --- Конвейер ----------------------------------------------------------------
 
 class Pipeline:

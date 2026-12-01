@@ -419,5 +419,62 @@ class DeeplTranslateTest(unittest.TestCase):
         self.assertIsNone(texts)
         self.assertTrue(error.startswith("сеть:"))
 
+class DeeplUsageTest(unittest.TestCase):
+    """Счётчик оставшегося лимита DeepL: проверяется заглушкой urlopen."""
+
+    class _Resp:
+        def __init__(self, payload):
+            self._payload = payload.encode("utf-8")
+
+        def read(self):
+            return self._payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def _call(self, key, payload, side_effect=None):
+        captured = {}
+
+        def fake_urlopen(request, timeout=None):
+            captured["url"] = request.full_url
+            captured["auth"] = request.get_header("Authorization")
+            if side_effect is not None:
+                return side_effect(request)
+            return self._Resp(json.dumps(payload))
+
+        old = core.urllib.request.urlopen
+        core.urllib.request.urlopen = fake_urlopen
+        try:
+            return core.deepl_usage(key), captured
+        finally:
+            core.urllib.request.urlopen = old
+
+    def test_usage_endpoint_and_auth(self):
+        (info, error), cap = self._call(
+            "k:fx", {"status": "OK", "usage": {"free_usage": 42}}
+        )
+        self.assertIn("api-free.deepl.com/v2/usage", cap["url"])
+        self.assertTrue(cap["auth"].startswith("DeepL-Auth-Key "))
+        self.assertEqual(info["status"], "OK")
+        self.assertEqual(info["usage"]["free_usage"], 42)
+        self.assertEqual(error, "")
+
+    def test_paid_host_without_suffix(self):
+        (info, _error), cap = self._call("paid-key", {"usage": {}})
+        self.assertIn("api.deepl.com/v2/usage", cap["url"])
+        self.assertNotIn("api-free", cap["url"])
+        self.assertIsNotNone(info)
+
+    def test_usage_http_error(self):
+        def boom(request):
+            raise urllib.error.HTTPError(request.full_url, 429, "quota", None, None)
+
+        (info, error), _cap = self._call("k", {}, boom)
+        self.assertIsNone(info)
+        self.assertTrue(error.startswith("DeepL 429"))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
