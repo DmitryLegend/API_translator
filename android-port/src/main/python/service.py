@@ -43,6 +43,9 @@ CHANNEL_ID = "translator"
 VIRTUAL_DISPLAY = "translator"
 DPI = 100
 PREFS = "last"
+USER_PREFS = "podstrochnik"
+OVERLAY_PREF = "overlay"
+DEEPL_KEY_PREF = "deepl_key"
 
 STATE = {"running": False, "debug": "перевод ещё не запускался"}
 
@@ -160,13 +163,14 @@ class TranslateService(
         self._recognizer = TextRecognition.getClient(
             TextRecognizerOptions.DEFAULT_OPTIONS
         )
-        self._overlay = Overlay(self)
-        self._overlay.show()
+        if self._overlay_enabled():
+            self._overlay = Overlay(self)
+            self._overlay.show()
         if not self._ensure_capture():
             Log.e(TAG, "Захват экрана не создаётся")
             self.stopSelf()
             return
-        self._pipeline = Pipeline(DEEPL_KEY)
+        self._pipeline = Pipeline(self._deepl_key())
         self._running = True
         STATE["running"] = True
         STATE["debug"] = "перевод запущен"
@@ -281,7 +285,7 @@ class TranslateService(
             readings, lambda b: self._sample_color(bitmap, b), now
         )
         STATE["debug"] = status
-        if changed:
+        if changed and self._overlay is not None:
             self._overlay.draw(items)
 
     def _sample_color(self, bitmap, box):
@@ -348,7 +352,8 @@ class TranslateService(
         self._reader = new_reader
         self._virtual = new_virtual
         self._cap_w, self._cap_h, self._cap_deg = w, h, deg
-        self._overlay.resize(w, h)
+        if self._overlay is not None:
+            self._overlay.resize(w, h)
         if not first:
             self._pipeline.reset()
         return True
@@ -396,3 +401,22 @@ class TranslateService(
 
     def _prefs(self):
         return self.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    def _user_prefs(self):
+        return self.getSharedPreferences(USER_PREFS, Context.MODE_PRIVATE)
+
+    def _overlay_enabled(self) -> bool:
+        """Тумблер оверлея из настроек Compose UI (файл «podstrochnik»)."""
+        try:
+            return self._user_prefs().getBoolean(OVERLAY_PREF, True)
+        except BaseException:
+            return True
+
+    def _deepl_key(self) -> str:
+        """Ключ из настроек UI или из сборки (CI)."""
+        key = ""
+        try:
+            key = self._user_prefs().getString(DEEPL_KEY_PREF, "") or ""
+        except BaseException:
+            key = ""
+        return key or DEEPL_KEY

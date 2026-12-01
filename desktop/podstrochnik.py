@@ -188,7 +188,7 @@ def deep_l(cfg: Config, chunks: list[str]) -> Reply:
     и при пустом распознавании.
     """
     body = json.dumps(
-        {"target_lang": TARGET_LANG, "text": chunks}
+        {"target_lang": TARGET_LANG, "text": chunks, "split_sentences": "0"}
     ).encode("utf-8")
     headers = {"Content-Type": "application/json"}
     if cfg.use_auth_header:
@@ -208,7 +208,7 @@ def deep_l(cfg: Config, chunks: list[str]) -> Reply:
         finally:
             e.close()
         return Reply("", False, f"DeepL вернул {e.code}: {detail}")
-    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+    except Exception as e:
         return Reply("", False, f"сеть не ответила: {e}")
 
     out = [t.get("text", "") for t in data.get("translations", [])]

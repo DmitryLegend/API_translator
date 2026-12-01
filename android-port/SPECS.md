@@ -343,7 +343,7 @@ ARGB с полной непрозрачностью.
 
 - Тесты: `python3 test_core.py` — на любой машине, без Android (в сборке
   Chaquopy нужен buildPython той же версии, что и Python приложения).
-- Сборка APK: GitHub Actions workflow `python.yml` — gradlew, Chaquopy 17.2,
+- Сборка APK: GitHub Actions workflow `release.yml` — gradlew, Chaquopy 17.2,
   AGP 8.13, SDK 36, ABI arm64-v8a; ключ DeepL из секрета `DEEPL_API_KEY`
   записывается в keys.py перед сборкой; артефакт — `app-debug.apk`.
 - Всё, что не покрыто тестами (захват, распознавание, сеть, отрисовка),

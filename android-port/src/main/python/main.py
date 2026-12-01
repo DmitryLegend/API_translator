@@ -24,7 +24,15 @@ from android.widget import Button, LinearLayout, TextView
 
 from interop import ClickHandler, UiTask
 from keys import DEEPL_KEY
-from service import EXTRA_RESULT_CODE, EXTRA_RESULT_DATA, PREFS, SERVICE_CLASS, STATE
+from service import (
+    DEEPL_KEY_PREF,
+    EXTRA_RESULT_CODE,
+    EXTRA_RESULT_DATA,
+    PREFS,
+    SERVICE_CLASS,
+    STATE,
+    USER_PREFS,
+)
 
 REQ_CAPTURE = 10
 REQ_NOTIFICATIONS = 11
@@ -120,7 +128,7 @@ class MainActivity(
         self._refresh()
 
     def _start(self):
-        if not DEEPL_KEY:
+        if not self._deepl_key():
             self._hint = (
                 "Ключ DeepL не встроен: пересоберите APK, задав секрет "
                 "DEEPL_API_KEY в настройках Actions."
@@ -175,7 +183,8 @@ class MainActivity(
         self._status.setText(
             ATTRIBUTION
             + (
-                "\n\n" + text + "\n\n(скопировано в буфер обмена)"
+                "\n\n" + text
+                + ("\n\n(скопировано в буфер обмена)" if problem else "")
                 if text
                 else ""
             )
@@ -192,6 +201,17 @@ class MainActivity(
     def _last_error(self):
         prefs = self.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return prefs.getString("error", "") or ""
+
+    def _user_prefs(self):
+        return self.getSharedPreferences(USER_PREFS, Context.MODE_PRIVATE)
+
+    def _deepl_key(self) -> str:
+        key = ""
+        try:
+            key = self._user_prefs().getString(DEEPL_KEY_PREF, "") or ""
+        except BaseException:
+            key = ""
+        return key or DEEPL_KEY
 
     def _exit_report(self):
         if Build.VERSION.SDK_INT < 30:
