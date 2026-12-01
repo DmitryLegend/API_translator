@@ -61,6 +61,32 @@ def is_russian(text: str) -> bool:
     cyr = sum("\u0400" <= c <= "\u04ff" for c in letters)
     return cyr / len(letters) > 0.7
 
+CJK_RANGES = (
+    (0x3040, 0x30FF),   # hiragana + katakana
+    (0x3400, 0x4DBF),   # CJK расшишенные
+    (0x4E00, 0x9FFF),   # CJK общие
+    (0xAC00, 0xD7AF),   # корейские буквы
+    (0xF900, 0xFAFF),   # CJK совместимые
+)
+
+
+def is_cjk(text: str) -> bool:
+    """True, если в строке есть хотя бы один символ CJK (яп / кит / корея)."""
+    return any(
+        any(lo <= ord(c) <= hi for lo, hi in CJK_RANGES) for c in text
+    )
+
+
+def cjk_language(text: str) -> str | None:
+    """Какой ML Kit язык выбрать для CJK-текста: ja / ko / zh. Иначе None."""
+    if any("\u3040" <= c <= "\u30ff" or "\u31f0" <= c <= "\u31ff" for c in text):
+        return "ja"
+    if any("\uac00" <= c <= "\ud7af" for c in text):
+        return "ko"
+    if any("\u4e00" <= c <= "\u9fff" or "\u3400" <= c <= "\u4dbf" for c in text):
+        return "zh"
+    return None
+
 def edit_distance_within(a: str, b: str, limit: int) -> bool:
     """Отличаются ли строки не более чем на limit правок (вставка/удаление/замена).
 
@@ -169,6 +195,16 @@ def fit_size(min_size: float, max_size: float, max_height: float, height_of) -> 
         else:
             hi = mid
     return lo
+
+def pc_text_size(start_size: float) -> int:
+    """Размер текста по дизайну ПК: стартовый размер с минимумом 12px.
+
+    Android-оверлей раньше делал бинарный поиск fit_size под высоту рамки —
+    как на мобильном. Дизайн ПК фиксирует размер иначе: стартовый размер
+    строки (высота рамки на одну строку) с полом 12px. Это чистая функция,
+    чтобы её можно было проверить без Android-графики.
+    """
+    return max(12, int(start_size))
 
 # --- Данные ------------------------------------------------------------------
 

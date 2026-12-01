@@ -22,6 +22,8 @@ from android.util import Log
 from android.view import WindowManager
 from android.widget import ImageView
 
+from core import pc_text_size
+
 TAG = "Translator"
 
 
@@ -48,11 +50,12 @@ class Overlay:
         self._view = None
         self._bitmap = None
         self._canvas = None
-        # Закрашивает оригинал. Цвет берётся из элемента перед отрисовкой.
+        # Закрашивает оригинал: чёрный полупрозрачный, как на дизайне ПК.
         self._fill_paint = Paint()
         self._fill_paint.setStyle(Paint.Style.FILL)
-        # Шрифт перевода, полужирный: белый жирный текст читается поверх
-        # видео увереннее тонкого, а фон известен только из медианы.
+        # Шрифт перевода: белый жирный текст — фон оверлея теперь всегда
+        # полупрозрачный чёрный (PC-дизайн), контраст больше не зависит от
+        # цвета фона экрана.
         self._text_paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
         self._text_paint.setFakeBoldText(True)
 
@@ -94,7 +97,7 @@ class Overlay:
             self._fill_paint.setColor(0xAA000000)
             self._canvas.drawRect(left, top, right, bottom, self._fill_paint)
 
-            size = max(12, int(item.start_size))
+            size = pc_text_size(item.start_size)
             layout = self._layout(item.text, width, size)
             self._text_paint.setColor(Color.WHITE)
             dy = ((bottom - top) - layout.getHeight()) / 2.0

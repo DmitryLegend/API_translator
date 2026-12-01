@@ -33,7 +33,14 @@ from com.google.mlkit.vision.common import InputImage
 from com.google.mlkit.vision.text import TextRecognition
 from com.google.mlkit.vision.text.latin import TextRecognizerOptions
 
-from core import Pipeline, SCAN_MS, SAMPLE_BAND_PX, median_color, ring_points
+from core import (
+    Pipeline,
+    SCAN_MS,
+    SAMPLE_BAND_PX,
+    cjk_language,
+    median_color,
+    ring_points,
+)
 from keys import DEEPL_KEY
 from overlay import Overlay
 
@@ -94,6 +101,7 @@ class TranslateService(
     _virtual = None
     _overlay = None
     _recognizer = None
+    _cjk_recognizers: dict = {}
     _pipeline = None
     _main = None
     _running = False
@@ -269,8 +277,36 @@ class TranslateService(
                 e,
             )
             return
+        readings = self._readings_from(result)
+        # latin-детектор ML Kit CJK не видит: если нашли CJK — пробуем с клиентом,
+        # который умеет эти языки, и берём результат оттуда.
+        cjk_lang = None
+        for _box, src, _lang in readings:
+            cjk_lang = cjk_language(src) or cjk_lang
+        if cjk_lang:
+            try:
+                result = Tasks.await_(
+                    self._cjk_recognizer(cjk_lang).process(
+                        InputImage.fromBitmap(bitmap, deg)
+                    )
+                )
+                readings = self._readings_from(result)
+            except BaseException as e:
+                STATE["debug"] = "распознавание не удалось: %s: %s" % (
+                    type(e).__name__,
+                    e,
+                )
+                return
+        items, changed, status = self._pipeline.frame(
+            readings, lambda b: self._sample_color(bitmap, b), now
+        )
+        STATE["debug"] = status
+        if changed and self._overlay_enabled():
+            self._overlay.draw(items)
+
+    def _readings_from(self, result):
+        """Java-список не итерируется из Python: ходим явным итератором."""
         readings = []
-        # Java-список не итерируется из Python: ходим явным итератором.
         blocks = result.getTextBlocks().iterator()
         while blocks.hasNext():
             block = blocks.next()
@@ -281,12 +317,7 @@ class TranslateService(
             readings.append(
                 ((box.left, box.top, box.right, box.bottom), src, _first_language(block))
             )
-        items, changed, status = self._pipeline.frame(
-            readings, lambda b: self._sample_color(bitmap, b), now
-        )
-        STATE["debug"] = status
-        if changed and self._overlay_enabled():
-            self._overlay.draw(items)
+        return readings
 
     def _sample_color(self, bitmap, box):
         """Цвет фона вокруг рамки: один getPixels на блок вместо точки за точкой.
@@ -411,6 +442,20 @@ class TranslateService(
             return self._user_prefs().getBoolean(OVERLAY_PREF, True)
         except BaseException:
             return True
+
+    def _cjk_recognizer(self, lang: str):
+        """ML Kit клиент для CJK: latin-детектор туда не заходит.
+
+        Клиент кешируется по языку: один и тот же (например, японский) не
+        пересоздаём на каждый кадр.
+        """
+        rec = self._cjk_recognizers.get(lang)
+        if rec is None:
+            rec = TextRecognition.getClient(
+                TextRecognizerOptions.Builder().setLanguage(lang).build()
+            )
+            self._cjk_recognizers[lang] = rec
+        return rec
 
     def _deepl_key(self) -> str:
         """Ключ из настроек UI или из сборки (CI)."""

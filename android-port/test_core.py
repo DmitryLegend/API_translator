@@ -12,19 +12,25 @@ from os.path import dirname, join
 
 # core.py лежит в src/main/python — именно его пакует Chaquopy в APK.
 sys.path.insert(0, join(dirname(__file__), "src", "main", "python"))
+# Десктопный модуль чистой логики лежит рядом с desktop/podstrochnik.py.
+sys.path.insert(0, join(dirname(dirname(__file__)), "desktop"))
 
 import core
+import podstrochnik_core
 from core import (
     Pipeline,
     box_overlap,
+    cjk_language,
     deepl_translate,
     edit_distance_within,
     fit_size,
+    is_cjk,
     is_russian,
     looks_like_text,
     luminance,
     median_color,
     normalize,
+    pc_text_size,
     ring_points,
     same_place,
 )
@@ -475,6 +481,69 @@ class DeeplUsageTest(unittest.TestCase):
         (info, error), _cap = self._call("k", {}, boom)
         self.assertIsNone(info)
         self.assertTrue(error.startswith("DeepL 429"))
+
+class CjkTest(unittest.TestCase):
+    """CJK-детекция: latin-детектор ML Kit не видит яп/кит/корею."""
+
+    def test_latin_is_not_cjk(self):
+        self.assertFalse(is_cjk("Hello world"))
+        self.assertFalse(is_cjk("Привет, мир"))
+
+    def test_japanese(self):
+        self.assertTrue(is_cjk("こんにちは世界"))
+        self.assertEqual(cjk_language("こんにちは世界"), "ja")
+
+    def test_chinese(self):
+        self.assertTrue(is_cjk("你好世界"))
+        self.assertEqual(cjk_language("你好世界"), "zh")
+
+    def test_korean(self):
+        self.assertTrue(is_cjk("안녕하세요 세계"))
+        self.assertEqual(cjk_language("안녕하세요 세계"), "ko")
+
+    def test_short_cjk_prefix_still_detected(self):
+        self.assertTrue(is_cjk("日"))
+        self.assertEqual(cjk_language("日"), "zh")
+
+class PcTextSizeTest(unittest.TestCase):
+    """Дизайн ПК: размер текста = стартовый размер с полом 12px."""
+
+    def test_min_floor(self):
+        self.assertEqual(pc_text_size(5), 12)
+        self.assertEqual(pc_text_size(0.5), 12)
+
+    def test_keeps_start_size(self):
+        self.assertEqual(pc_text_size(30.0), 30)
+
+class SharedCoreTest(unittest.TestCase):
+    """Android и десктоп считают строки одинаково: один core, разные оболочки."""
+
+    def test_normalize_matches(self):
+        for s in ("Hello, World! 42", "  Go! ", "Привет, мир"):
+            self.assertEqual(podstrochnik_core.normalize(s), core.normalize(s))
+
+    def test_geometry_matches(self):
+        a, b = (0, 0, 10, 10), (5, 5, 15, 15)
+        self.assertEqual(podstrochnik_core.box_overlap(a, b), core.box_overlap(a, b))
+        self.assertEqual(podstrochnik_core.same_place(a, b), core.same_place(a, b))
+
+    def test_filters_match(self):
+        for s in ("Hello, world!", "12345678", "hi", "abc123", "#$%^&*()"):
+            self.assertEqual(
+                podstrochnik_core.looks_like_text(s), core.looks_like_text(s)
+            )
+            self.assertEqual(podstrochnik_core.is_russian(s), core.is_russian(s))
+
+    def test_edit_distance_matches(self):
+        for a, b, limit in (
+            ("hello", "hello", 0),
+            ("kitten", "sitting", 2),
+            ("abc", "abd", 0),
+        ):
+            self.assertEqual(
+                podstrochnik_core.edit_distance_within(a, b, limit),
+                core.edit_distance_within(a, b, limit),
+            )
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
