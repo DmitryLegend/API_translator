@@ -18,6 +18,7 @@ import queue
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -42,11 +43,15 @@ from podstrochnik_core import (
 
 import mss
 from PySide6.QtCore import Qt, QTimer, Signal, QObject
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
-    QInputDialog,
+    QDialog,
+    QFrame,
+    QHBoxLayout,
     QLabel,
+    QLineEdit,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -64,6 +69,64 @@ HOTKEY = "F8"
 CONFIG = Path(
     os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")
 ) / "podstrochnik.json"
+LOG = CONFIG.with_suffix(".log")
+
+# Material You (тёмная схема): те же роли цветов, что в Android-панели.
+MATERIAL_DARK = """
+QWidget { background: #141218; color: #E6E1E5;
+          font-family: 'Segoe UI', 'Inter', sans-serif; }
+QFrame#card { background: #1D1B20; border: 1px solid #49454F;
+              border-radius: 22px; }
+QFrame#bar { background: #49454F; border-radius: 3px; max-height: 6px; }
+QFrame#dot { background: #938F99; border-radius: 6px;
+             min-width: 12px; max-width: 12px; min-height: 12px; max-height: 12px; }
+QFrame#dot[running="true"] { background: #A8DAB5; }
+QLabel#title { color: #F5EFF7; font-size: 25px; font-weight: 600; }
+QLabel#subtitle, QLabel#hint { color: #CAC4D0; font-size: 12px; }
+QLabel#status { color: #E6E1E5; font-size: 13px; }
+QPushButton { background: #4F378B; color: #EADDFF; border-radius: 20px;
+              padding: 9px 20px; font-size: 13px; font-weight: 600; }
+QPushButton:hover { background: #5E459E; }
+QPushButton:pressed { background: #6750A4; }
+QPushButton#secondary { background: #2B2930; color: #D0BCFF;
+                        border: 1px solid #49454F; }
+QPushButton#secondary:hover { background: #36333D; }
+QPushButton#quit { background: transparent; color: #F2B8B5;
+                   border: 1px solid #49454F; }
+QPushButton#quit:hover { background: #2B2930; }
+QLineEdit { background: #2B2930; color: #E6E1E5; border: 1px solid #49454F;
+            border-radius: 12px; padding: 8px 12px; font-size: 13px; }
+QLineEdit:focus { border: 2px solid #D0BCFF; }
+QDialog { background: #1D1B20; border-radius: 22px; }
+"""
+
+
+def app_icon() -> QIcon:
+    """Иконка рисуется кодом: в onefile внешний файл не нужен."""
+    pix = QPixmap(64, 64)
+    pix.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor("#6750A4"))
+    p.drawRoundedRect(2, 2, 60, 60, 16, 16)
+    p.setPen(QPen(QColor("#EADDFF"), 4))
+    p.drawLine(16, 24, 34, 24)
+    p.drawLine(16, 34, 30, 34)
+    p.drawLine(40, 18, 40, 46)
+    p.drawLine(40, 46, 50, 38)
+    p.end()
+    return QIcon(pix)
+
+
+def log_error(text: str) -> None:
+    """При --noconsole errors не видны — пишем их в файл рядом с конфигом."""
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        with LOG.open("a", encoding="utf-8") as f:
+            f.write(text.rstrip() + "\n")
+    except OSError:
+        pass
 
 
 # --- Настройки ---------------------------------------------------------------
@@ -431,24 +494,107 @@ class Bridge(QObject):
     status = Signal(str)
 
 
+class KeyDialog(QDialog):
+    """Свой диалог вместо системного — выглядит как часть приложения."""
+
+    def __init__(self, parent: QWidget, cfg: Config) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Ключ DeepL")
+        self.setWindowIcon(app_icon())
+        self.setFixedWidth(390)
+
+        title = QLabel("Ключ DeepL")
+        title.setObjectName("title")
+        hint = QLabel("Сохранится в " + str(cfg.path))
+        hint.setObjectName("hint")
+        hint.setWordWrap(True)
+
+        self.edit = QLineEdit(cfg.deepl_key)
+        self.edit.setPlaceholderText("Вставьте ключ…")
+        self.edit.returnPressed.connect(self.accept)
+
+        cancel = QPushButton("Отмена")
+        cancel.setObjectName("secondary")
+        save = QPushButton("Сохранить")
+        cancel.clicked.connect(self.reject)
+        save.clicked.connect(self.accept)
+
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(cancel)
+        row.addWidget(save)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(26, 24, 26, 24)
+        layout.setSpacing(14)
+        layout.addWidget(title)
+        layout.addWidget(hint)
+        layout.addWidget(self.edit)
+        layout.addLayout(row)
+
+    def value(self) -> str:
+        return self.edit.text().strip()
+
+
 class Panel(QWidget):
     def __init__(self, cfg: Config) -> None:
         super().__init__()
         self.cfg = cfg
         self.setWindowTitle("Подстрочник")
+        self.setWindowIcon(app_icon())
+        self.setFixedWidth(430)
 
+        title = QLabel("Подстрочник")
+        title.setObjectName("title")
+        subtitle = QLabel("Перевод того, что сейчас на экране")
+        subtitle.setObjectName("subtitle")
+
+        self.dot = QFrame()
+        self.dot.setObjectName("dot")
+        self.dot.setProperty("running", "false")
         self.status = QLabel("не запущено")
+        self.status.setObjectName("status")
         self.status.setWordWrap(True)
+
+        status_row = QHBoxLayout()
+        status_row.setSpacing(10)
+        status_row.addWidget(self.dot)
+        status_row.addWidget(self.status, 1)
+
+        bar = QFrame()
+        bar.setObjectName("bar")
+        card_inner = QVBoxLayout()
+        card_inner.setContentsMargins(18, 16, 18, 16)
+        card_inner.setSpacing(12)
+        card_inner.addLayout(status_row)
+        card_inner.addWidget(bar)
+        card = QFrame()
+        card.setObjectName("card")
+        card.setLayout(card_inner)
+
         self.toggle = QPushButton("Запустить")
         self.settings = QPushButton("Ключ DeepL")
+        self.settings.setObjectName("secondary")
         self.quit = QPushButton("Выход")
+        self.quit.setObjectName("quit")
+
+        buttons = QHBoxLayout()
+        buttons.setSpacing(10)
+        buttons.addWidget(self.toggle, 2)
+        buttons.addWidget(self.settings, 2)
+        buttons.addWidget(self.quit, 1)
+
+        hint = QLabel("F8 — запуск и остановка")
+        hint.setObjectName("hint")
 
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("F8 — запуск и остановка"))
-        layout.addWidget(self.status)
-        layout.addWidget(self.toggle)
-        layout.addWidget(self.settings)
-        layout.addWidget(self.quit)
+        layout.setContentsMargins(28, 26, 28, 22)
+        layout.setSpacing(16)
+        layout.addWidget(title)
+        layout.addWidget(subtitle)
+        layout.addWidget(card)
+        layout.addLayout(buttons)
+        layout.addWidget(hint)
 
         self.bridge = Bridge()
         self.bridge.items.connect(self.on_items)
@@ -471,6 +617,12 @@ class Panel(QWidget):
 
         QShortcut(QKeySequence(HOTKEY), self, activated=self.start_stop)
 
+    def _set_running(self, running: bool) -> None:
+        self.dot.setProperty("running", "true" if running else "false")
+        self.dot.style().unpolish(self.dot)
+        self.dot.style().polish(self.dot)
+        self.toggle.setText("Остановить" if running else "Запустить")
+
     def drain(self) -> None:
         """Разбирает очередь рабочего потока. На таймере, раз в 80 мс."""
         while True:
@@ -490,20 +642,20 @@ class Panel(QWidget):
 
     def on_status(self, text: str) -> None:
         self.status.setText(text)
+        if text.startswith(("сбой", "распознавание не", "захват экрана недоступен")):
+            log_error(text)
+            self._set_running(False)
 
     def ask_key(self) -> bool:
-        text, ok = QInputDialog.getText(
-            self,
-            "Ключ DeepL",
-            "Вставьте ключ DeepL. Он сохранится в\n"
-            + str(self.cfg.path)
-            + "\n\nБез ключа перевода не будет.",
-        )
-        if ok and text.strip():
-            self.cfg.deepl_key = text.strip()
-            self.cfg.save()
-            return True
-        return False
+        dlg = KeyDialog(self, self.cfg)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return False
+        text = dlg.value()
+        if not text:
+            return False
+        self.cfg.deepl_key = text
+        self.cfg.save()
+        return True
 
     def edit_key(self) -> None:
         if self.ask_key():
@@ -512,12 +664,13 @@ class Panel(QWidget):
     def start_stop(self) -> None:
         if self.pipeline.running:
             self.pipeline.stop()
-            self.toggle.setText("Запустить")
+            self._set_running(False)
             self.overlay.set_items([])
+            self.status.setText("остановлено")
             return
         if not self.cfg.deepl_key and not self.ask_key():
             return
-        self.toggle.setText("Стоп")
+        self._set_running(True)
         self.overlay.show_full()
         self.pipeline.start()
 
@@ -533,6 +686,21 @@ class Panel(QWidget):
 def main() -> int:
     cfg = Config().load()
     app = QApplication(sys.argv)
+    app.setStyle("Fusion")
+    app.setStyleSheet(MATERIAL_DARK)
+    app.setWindowIcon(app_icon())
+
+    def fatal(exc_type, exc, tb) -> None:
+        text = "".join(traceback.format_exception(exc_type, exc, tb))
+        log_error(text)
+        try:
+            QMessageBox.critical(
+                None, "Подстрочник", "Ошибка запуска.\nПодробности: " + str(LOG)
+            )
+        except Exception:  # noqa: BLE001 — диалог может не успеть создаться
+            pass
+
+    sys.excepthook = fatal
     panel = Panel(cfg)
     panel.show()
     if not cfg.deepl_key:
