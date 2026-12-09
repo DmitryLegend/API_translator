@@ -48,8 +48,13 @@ class Overlay:
         self._service = service
         self._handler = Handler(Looper.getMainLooper())
         self._view = None
+        # Двойной буфер: рисуем в _bitmap, а на экране в это время _shown.
+        # Один буфер на двоих означал бы, что рабочий поток стирает картинку
+        # под руками главного потока.
         self._bitmap = None
+        self._shown = None
         self._canvas = None
+        self._shown_canvas = None
         # Закрашивает оригинал: чёрный полупрозрачный, как на дизайне ПК.
         self._fill_paint = Paint()
         self._fill_paint.setStyle(Paint.Style.FILL)
@@ -78,16 +83,21 @@ class Overlay:
         )
 
     def resize(self, width: int, height: int) -> None:
-        """Новый размер экрана: пересоздаём bitmap, старое содержимое — прочь."""
+        """Новый размер экрана: пересоздаём оба буфера, старое содержимое — прочь."""
         self._bitmap = Bitmap.createBitmap(
             width, height, Bitmap.Config.ARGB_8888
         )
+        self._shown = Bitmap.createBitmap(
+            width, height, Bitmap.Config.ARGB_8888
+        )
         self._canvas = Canvas(self._bitmap)
-        if self._view is not None:
-            self._handler.post(_SetImage(self._view, self._bitmap))
+        self._shown_canvas = Canvas(self._shown)
 
     def draw(self, items: list) -> None:
         """Рисует все элементы и показывает результат. Рабочий поток."""
+        # Сначала меняем буферы: рисуем всегда в тот, что сейчас не на экране.
+        self._bitmap, self._shown = self._shown, self._bitmap
+        self._canvas, self._shown_canvas = self._shown_canvas, self._canvas
         self._bitmap.eraseColor(0)
         for item in items:
             left, top, right, bottom = item.box
@@ -105,6 +115,8 @@ class Overlay:
             self._canvas.translate(left, top + dy)
             layout.draw(self._canvas)
             self._canvas.restore()
+        if self._view is None:
+            return
         self._handler.post(_SetImage(self._view, self._bitmap))
 
     def _layout(self, text: str, width: int, size: float):

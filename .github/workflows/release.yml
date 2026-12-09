@@ -106,7 +106,12 @@ jobs:
       - name: Убедиться, что в keys.py нет ключа
         run: grep -q 'DEEPL_KEY = ""' android-port/src/main/python/keys.py
       - name: Вшить ключ DeepL
-        run: printf 'DEEPL_KEY = "%s"\n' "$DEEPL_API_KEY" > android-port/src/main/python/keys.py
+        run: |
+          if [ -z "$DEEPL_API_KEY" ]; then
+            echo "::error::Секрет DEEPL_API_KEY не задан в настройках репозитория"
+            exit 1
+          fi
+          printf 'DEEPL_KEY = "%s"\n' "$DEEPL_API_KEY" > android-port/src/main/python/keys.py
         env:
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
       - name: Сборка APK

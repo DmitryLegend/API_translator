@@ -191,8 +191,11 @@ from overlay import Overlay  # noqa: E402
 class OverlayDrawTest(unittest.TestCase):
     def _draw(self, items):
         overlay = Overlay(object())
+        overlay._view = object()
         overlay._bitmap = _Bitmap()
+        overlay._shown = _Bitmap()
         overlay._canvas = _Canvas()
+        overlay._shown_canvas = _Canvas()
         overlay.draw(items)
         return overlay
 
@@ -226,6 +229,16 @@ class OverlayDrawTest(unittest.TestCase):
     def test_result_is_posted_to_main_thread(self):
         overlay = self._draw([Item((0, 0, 100, 40), "привет", 0, 20.0)])
         self.assertEqual(len(overlay._handler.posted), 1)
+
+    def test_draw_alternates_buffers(self):
+        # Соседние кадры не должны рисоваться в один буфер: тот, что на экране,
+        # главный поток ещё может читать.
+        overlay = self._draw([])
+        first = overlay._canvas
+        overlay.draw([])
+        self.assertIsNot(first, overlay._canvas)
+        overlay.draw([])
+        self.assertIs(first, overlay._canvas)
 
     def test_zero_width_box_is_skipped(self):
         overlay = self._draw([Item((5, 0, 5, 40), "привет", 0, 20.0)])

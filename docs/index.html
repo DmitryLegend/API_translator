@@ -6,7 +6,7 @@
 <title>Подстрочник — перевод текста прямо на экране Android</title>
 <meta name="description" content="Подстрочник распознаёт надписи на экране телефона и пишет русский перевод на месте оригинала. Python внутри APK, ML Kit и DeepL.">
 <link rel="canonical" href="https://dmitrylegend.github.io/API_translator/">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&amp;family=JetBrains+Mono&amp;display=swap">
 <style>
 * { box-sizing: border-box; }
 
@@ -375,16 +375,16 @@ html.deck #dock { display: flex; }
       </div>
       <p class="lead">Открыли YouTube, игру или чужое приложение — Подстрочник распознаёт надписи, переводит их на русский и пишет перевод на место оригинала. Оригинал закрашивается цветом собственного фона, а не закрывается непрозрачной плашкой: картинка остаётся живой.</p>
       <p>
-        <a class="btn main" id="dlBtn" href="https://github.com/DmitryLegend/API_translator/releases/download/v1.0.3/app-release-python.apk">Скачать APK</a>
+        <a class="btn main" id="dlBtn" href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/app-release-python.apk">Скачать APK</a>
         <a class="btn" href="https://github.com/DmitryLegend/API_translator">Исходный код</a>
       </p>
       <div class="chips">
-        <span><b id="dlSize">37,4 МБ</b> файл</span>
+        <span><b id="dlSize">49,3 МБ</b> файл</span>
         <span><b>Android 8.0+</b></span>
         <span><b>arm64-v8a</b></span>
         <span><b>Python 3.14</b> Chaquopy</span>
-        <span><b class="tests">49</b> проверок</span>
-        <span>обновлено <b id="dlDate">13 ноября 2026</b></span>
+        <span><b class="tests">63</b> проверок</span>
+        <span>обновлено <b id="dlDate">1 декабря 2026</b></span>
       </div>
     </div>
 
@@ -530,7 +530,7 @@ html.deck #dock { display: flex; }
     <div class="card" id="detail"></div>
   </div>
   <div class="stats">
-    <div><b class="tests">49</b><span>ПРОВЕРКИ ЛОГИКИ</span></div>
+    <div><b class="tests">63</b><span>ПРОВЕРКИ ЛОГИКИ</span></div>
     <div><b>0</b><span>СТРОК ANDROID В CORE</span></div>
     <div><b>3.14</b><span>PYTHON В APK</span></div>
     <div><b>26</b><span>MIN SDK</span></div>
@@ -571,7 +571,7 @@ html.deck #dock { display: flex; }
           <option value="unknown">Не знаю</option>
         </select>
         <div id="verdict"></div>
-        <p class="small" style="margin:0">Сборка содержит только arm64-v8a: так APK весит 37 МБ вместо сотни.</p>
+        <p class="small" style="margin:0">Сборка содержит только arm64-v8a: так APK весит 49 МБ вместо сотни.</p>
       </div>
       <div class="note"><b>Про ключ.</b> Ключ DeepL вшит внутрь APK — удобно, но небезопасно: кто получит файл, сможет вытащить ключ и переводить за ваш счёт. Для личного телефона это нормально. Утёк — отзовите в кабинете DeepL и создайте новый.</div>
     </div>
@@ -582,27 +582,27 @@ html.deck #dock { display: flex; }
   <h2><span class="num">07</span>Скачать</h2>
   <div class="card">
     <h3>Подстрочник для Android</h3>
-    <a class="btn main" id="dlBtn2" href="https://github.com/DmitryLegend/API_translator/releases/download/v1.0.3/app-release-python.apk">Скачать APK</a>
+    <a class="btn main" id="dlBtn2" href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/app-release-python.apk">Скачать APK</a>
     <div class="dl-meta">
-      версия <b id="dlVersion">1.0.3</b> · размер <b id="dlSize2">37,4 МБ</b> · от <b id="dlDate2">13 ноября 2026</b> · <b>Android 8.0+</b> · <b>arm64-v8a</b> · подпись <b>постоянная</b>
+      версия <b id="dlVersion">10.0.0</b> · размер <b id="dlSize2">49,3 МБ</b> · от <b id="dlDate2">1 декабря 2026</b> · <b>Android 8.0+</b> · <b>arm64-v8a</b> · подпись <b>постоянная</b>
     </div>
     <p class="small">Файл подписан одним ключом, поэтому следующие версии ставятся поверх без удаления. Если раньше стояла черновая сборка из артефактов Actions — её придётся удалить: у неё другая подпись.</p>
     <div class="sha">
-      <code id="sha">6850fd6193138bc0f4a119cd6dedffc7c657124d2621aaff505d95694231bbf2</code>
+      <code id="sha">583e9142dce525ffc8d90475f8d2362b6e5b5de6742c0bd74b0deb41d2725a6c</code>
       <button class="btn sm" id="copySha">Скопировать хеш</button>
     </div>
   </div>
 
   <h3 style="margin-top:28px">Десктопная версия</h3>
-  <p class="small">Та же идея на большом экране, PySide6. Пакеты собраны в релизе v1.0.2 — Android-версия с тех пор ушла вперёд.</p>
+  <p class="small">Та же идея на большом экране, PySide6. Пакеты лежат в том же релизе, что и Android-версия.</p>
   <div class="dl-files">
-    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v1.0.2/podstrochnik.exe">podstrochnik.exe <span>Windows · 127,7 МБ</span></a>
-    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v1.0.2/podstrochnik-win-x64.zip">podstrochnik-win-x64.zip <span>Windows · 127,0 МБ</span></a>
-    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v1.0.2/podstrochnik-x86_64.AppImage">podstrochnik-x86_64.AppImage <span>Linux · 192,9 МБ</span></a>
-    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v1.0.2/podstrochnik_amd64.deb">podstrochnik_amd64.deb <span>Debian/Ubuntu · 191,9 МБ</span></a>
+    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/podstrochnik.exe">podstrochnik.exe <span>Windows · 128,5 МБ</span></a>
+    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/podstrochnik-win-x64.zip">podstrochnik-win-x64.zip <span>Windows · 125,5 МБ</span></a>
+    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/podstrochnik-x86_64.AppImage">podstrochnik-x86_64.AppImage <span>Linux · 191,3 МБ</span></a>
+    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/podstrochnik_amd64.deb">podstrochnik_amd64.deb <span>Debian/Ubuntu · 190,4 МБ</span></a>
   </div>
 
-  <div class="note"><b>Собрать самому.</b> Добавьте в настройках репозитория секрет <span class="mono">DEEPL_API_KEY</span> и запушьте коммит, затрагивающий <span class="mono">android-port/</span>. В Actions появится артефакт <span class="mono">app-debug-python</span>. Тег вида <span class="mono">v1.0.4</span> собирает подписанный релиз.</div>
+  <div class="note"><b>Собрать самому.</b> Добавьте в настройках репозитория секрет <span class="mono">DEEPL_API_KEY</span> и запушьте коммит в <span class="mono">main</span>: версия посчитается по изменённым файлам, а подписанный APK появится на странице Releases. Черновой артефакт <span class="mono">android-apk</span> лежит в Actions.</div>
 
 <footer>
   <div>
@@ -693,6 +693,9 @@ $('mMean').onclick = function () {
   $('mMedian').className = '';
   updateSwatch();
 };
+// Браузер может восстановить значения полей после перезагрузки — приводим
+// подписи к тому, что реально стоит в элементах.
+updateSwatch();
 
 // ---------- модель конвейера ----------
 var counterNames = ['кадр', 'блоков', 'мусор', 'русских', 'строк в работе', 'показано', 'запросов DeepL'];
@@ -860,7 +863,7 @@ function drawLog() {
     if (currentCat !== 'all' && item.cat !== currentCat) return;
     shown++;
     var el = document.createElement('div');
-    el.className = 'entry' + (i === 0 ? ' open' : '');
+    el.className = 'entry' + (shown === 1 ? ' open' : '');
     el.innerHTML =
       '<button><span class="n">' + twoDigits(i + 1) + '</span><span class="t">' + item.title + '</span><span class="c">' + catLabels[item.cat] + '</span></button>' +
       '<div class="body"><p>' + item.text[0] + '</p><p class="fix">→ ' + item.fix + '</p></div>';
@@ -881,16 +884,16 @@ drawLog();
 
 // ---------- файлы проекта ----------
 var files = [
-  { n: 'core.py', p: 'android-port/src/main/python/core.py', size: 14621,
+  { n: 'core.py', p: 'android-port/src/main/python/core.py', size: 20290,
     d: 'Вся чистая логика: фильтры, строки, конвейер, запрос к DeepL. Ни одной строчки Android — поэтому файл целиком покрыт тестами и запускается на обычном компьютере.',
     list: ['Константы: SCAN_MS 700, STABLE_SCANS 3, LINE_TTL_MS 4000, BATCH 40', 'normalize, looks_like_text, is_russian, edit_distance_within', 'box_overlap, ring_points, median_color, luminance, fit_size', 'Класс Pipeline: один кадр → элементы отрисовки и статус'] },
-  { n: 'service.py', p: 'android-port/src/main/python/service.py', size: 13713,
+  { n: 'service.py', p: 'android-port/src/main/python/service.py', size: 18543,
     d: 'Служба перевода: захват экрана, распознавание, рабочий поток. Служба только держит процесс живым, всё тяжёлое делается вне главного потока.',
     list: ['startForeground вызывается раньше getMediaProjection', 'ImageReader в RGBA_8888, Bitmap собирается вручную с учётом rowStride', 'Захват пересоздаётся при смене размера или поворота', 'Java-списки обходятся явным итератором'] },
-  { n: 'overlay.py', p: 'android-port/src/main/python/overlay.py', size: 6603,
+  { n: 'overlay.py', p: 'android-port/src/main/python/overlay.py', size: 6863,
     d: 'Прозрачное окно поверх всего экрана. Рисование в Bitmap на рабочем потоке, главный поток только подменяет картинку через setImageBitmap.',
-    list: ['TYPE_APPLICATION_OVERLAY + NOT_TOUCHABLE и NOT_FOCUSABLE', 'ImageView вместо своего View: у статического прокси недоступен конструктор с аргументами', 'StaticLayout: includePad выключен, интерлиньяж 0.92', 'Цвет текста по яркости фона, порог 0.45'] },
-  { n: 'main.py', p: 'android-port/src/main/python/main.py', size: 10707,
+    list: ['TYPE_APPLICATION_OVERLAY + NOT_TOUCHABLE и NOT_FOCUSABLE', 'ImageView вместо своего View: у статического прокси недоступен конструктор с аргументами', 'StaticLayout: includePad выключен, интерлиньяж 0.92', 'Двойной буфер: показанный Bitmap не трогается рабочим потоком'] },
+  { n: 'main.py', p: 'android-port/src/main/python/main.py', size: 11136,
     d: 'Экран управления: одна кнопка, разрешения и диагностика. Телефон не даёт логов, поэтому всё, что пошло не так, показывается текстом и копируется в буфер обмена.',
     list: ['Запрос уведомлений, оверлея и захвата экрана по порядку', 'Причина падения процесса из ApplicationExitInfo', 'resultCode кладётся как jint: иначе служба прочитает ноль', 'Отчёт показывается один раз и не висит вечно'] },
   { n: 'interop.py', p: 'android-port/src/main/python/interop.py', size: 1291,
@@ -899,16 +902,16 @@ var files = [
   { n: 'keys.py', p: 'android-port/src/main/python/keys.py', size: 148,
     d: 'Заготовка под ключ DeepL. В репозитории значение пустое — настоящий ключ CI вшивает в файл при сборке из секрета.',
     list: ['DEEPL_KEY пуст в репозитории', 'Секрет называется строго DEEPL_API_KEY', 'Без секрета сборка падает сразу и с понятным сообщением'] },
-  { n: 'test_core.py', p: 'android-port/test_core.py', size: 10504,
+  { n: 'test_core.py', p: 'android-port/test_core.py', size: 21295,
     d: 'Проверки чистой логики. Гоняются без телефона и графики: python3 android-port/test_core.py.',
     list: ['Наборы: строки, рамки, цвет, кегль, конвейер, ретрай, кэш', 'Проверяется то, что ломается тихо: поворот, медиана, похожесть строк', 'Сетевой код проверяется по контракту ошибки через заглушку urlopen', 'Запускаются в CI перед каждой сборкой'] },
-  { n: 'SPECS.md', p: 'android-port/SPECS.md', size: 28144,
+  { n: 'SPECS.md', p: 'android-port/SPECS.md', size: 28145,
     d: 'Спецификация порта, по которой написан код: константы, чистые функции, поведение конвейера. Написана методом чистой комнаты.',
     list: ['Раздел «Константы» — источник всех чисел в core.py', 'Раздел «Чистые функции» — контракт для тестов'] },
-  { n: 'podstrochnik.py', p: 'desktop/podstrochnik.py', size: 22041,
+  { n: 'podstrochnik.py', p: 'desktop/podstrochnik.py', size: 27077,
     d: 'Десктопная версия на PySide6: та же идея на большом экране, собирается в пакеты для Windows и Linux.',
     list: ['Пакеты: exe, zip, AppImage, deb', 'Сборка целиком в GitHub Actions'] },
-  { n: 'build.gradle.kts', p: 'android-port/build.gradle.kts', size: 2316,
+  { n: 'build.gradle.kts', p: 'android-port/build.gradle.kts', size: 3609,
     d: 'Конфигурация сборки Android-порта: Chaquopy, ML Kit, подпись из секретов CI.',
     list: ['Chaquopy 17.2.0, Python 3.14, staticProxy для main и service', 'minSdk 26, compileSdk и targetSdk 36', 'abiFilters только arm64-v8a', 'ML Kit text-recognition 16.0.1', 'Подпись PKCS12 из четырёх секретов'] }
 ];
@@ -982,12 +985,11 @@ function setText(sel, text) {
 function applyData(data) {
   if (data.tests) setText('.tests', data.tests);
 
-  if (data.version) {
-    var v = data.version.replace('v', '');
-    setText('#dlVersion', v);
-    var url = 'https://github.com/' + REPO + '/releases/download/v' + v + '/app-release-python.apk';
-    $('dlBtn').href = url;
-    $('dlBtn2').href = url;
+  if (data.version) setText('#dlVersion', data.version.replace('v', ''));
+  // Ссылка на файл берётся из релиза как есть: там она уже правильная.
+  if (data.apkUrl) {
+    $('dlBtn').href = data.apkUrl;
+    $('dlBtn2').href = data.apkUrl;
   }
   if (data.size) {
     var mb = (data.size / 1048576).toFixed(1).replace('.', ',') + ' МБ';
@@ -1000,41 +1002,36 @@ function applyData(data) {
     setText('#dlDate', str);
     setText('#dlDate2', str);
   }
+  if (data.sha) setText('#sha', data.sha);
 }
 
+// Каждое открытие страницы — заново с GitHub, без кеша: релиз мог смениться
+// минуту назад. Запросы независимы: если один упал (лимит API, нет сети),
+// второй всё равно обновит свою часть, а остальное останется из разметки.
 function loadGithub() {
-  // кеш на час, чтобы не упереться в лимит API без токена
-  try {
-    var cached = JSON.parse(localStorage.getItem('pod.github'));
-    if (cached && Date.now() - cached.time < 3600000) {
-      applyData(cached.data);
-      return;
-    }
-  } catch (e) {}
-
-  var data = {};
-
-  fetch('https://api.github.com/repos/' + REPO + '/contents/android-port/test_core.py')
+  fetch('https://api.github.com/repos/' + REPO + '/contents/android-port/test_core.py', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (j) {
       var src = atob(j.content.replace(/\n/g, ''));
-      var found = src.match(/^def test_/gm);
-      if (found) data.tests = found.length;
-      return fetch('https://api.github.com/repos/' + REPO + '/releases/latest');
+      var found = src.match(/def test_/g);
+      if (found) applyData({ tests: found.length });
     })
+    .catch(function () {});
+
+  fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (rel) {
-      data.version = rel.tag_name;
-      data.date = rel.published_at;
+      var data = { version: rel.tag_name, date: rel.published_at };
       (rel.assets || []).forEach(function (asset) {
-        if (asset.name.indexOf('app-release-python') !== -1) data.size = asset.size;
+        if (asset.name === 'app-release-python.apk') {
+          data.size = asset.size;
+          data.apkUrl = asset.browser_download_url;
+          if (asset.digest) data.sha = asset.digest.replace('sha256:', '');
+        }
       });
       applyData(data);
-      try { localStorage.setItem('pod.github', JSON.stringify({ time: Date.now(), data: data })); } catch (e) {}
     })
-    .catch(function () {
-      // не вышло — остаются значения из разметки
-    });
+    .catch(function () {});
 }
 loadGithub();
 

@@ -146,6 +146,11 @@ class TranslateService(
         if self._recognizer is not None:
             self._recognizer.close()
             self._recognizer = None
+        # Кеш словарём владеет класс: без очистки следующая служба получила бы
+        # уже закрытые клиенты.
+        for recognizer in self._cjk_recognizers.values():
+            recognizer.close()
+        self._cjk_recognizers = {}
         if self._overlay is not None:
             self._overlay.close()
             self._overlay = None
@@ -301,7 +306,9 @@ class TranslateService(
             readings, lambda b: self._sample_color(bitmap, b), now
         )
         STATE["debug"] = status
-        if changed and self._overlay_enabled():
+        # Оверлей создаётся один раз при старте: тумблер, включённый позже,
+        # подхватится только со следующего запуска.
+        if changed and self._overlay is not None and self._overlay_enabled():
             self._overlay.draw(items)
 
     def _readings_from(self, result):
