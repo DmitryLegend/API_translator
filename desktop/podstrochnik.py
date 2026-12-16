@@ -9,7 +9,7 @@ DeepL, оверлей поверх.
 Одна программа, плюс модуль с общей логикой (podstrochnik_core.py).
 Настройки — ~/.config/podstrochnik.json.
 
-Сборка: .github/workflows/desktop.yml
+Сборка: .github/workflows/release.yml
 """
 
 import json
@@ -38,6 +38,7 @@ from podstrochnik_core import (
     is_russian,
     looks_like_text,
     normalize,
+    retry_delay_ms,
     same_place,
 )
 
@@ -208,6 +209,9 @@ class Reply:
     text: str
     ok: bool
     detail: str = ""
+    # Список переводов: склеивать в строку и потом резать по \n нельзя —
+    # перевод одной строки сам может содержать перенос.
+    texts: list[str] = field(default_factory=list)
 
 
 def deep_l(cfg: Config, chunks: list[str]) -> Reply:
@@ -217,18 +221,21 @@ def deep_l(cfg: Config, chunks: list[str]) -> Reply:
     логи не достать, а «ничего не переводится» одинаково выглядит и при сети,
     и при пустом распознавании.
     """
-    body = json.dumps(
-        {"target_lang": TARGET_LANG, "text": chunks, "split_sentences": "0"}
-    ).encode("utf-8")
+    payload = {
+        "target_lang": TARGET_LANG,
+        "text": chunks,
+        "split_sentences": "0",
+    }
     headers = {"Content-Type": "application/json"}
     if cfg.use_auth_header:
         headers["Authorization"] = f"DeepL-Auth-Key {cfg.deepl_key}"
     else:
-        body = json.dumps(
-            {"auth_key": cfg.deepl_key, "target_lang": TARGET_LANG, "text": chunks}
-        ).encode("utf-8")
-
-    req = urllib.request.Request(cfg.deepl_url, data=body, headers=headers)
+        payload["auth_key"] = cfg.deepl_key
+    req = urllib.request.Request(
+        cfg.deepl_url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
+    )
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -243,8 +250,10 @@ def deep_l(cfg: Config, chunks: list[str]) -> Reply:
 
     out = [t.get("text", "") for t in data.get("translations", [])]
     if len(out) != len(chunks):
-        return Reply("", False, f"ответ на {len(chunks)} строк, а пришло {len(out)}")
-    return Reply("\n".join(out), True)
+        return Reply(
+            "", False, f"ответ на {len(chunks)} строк, а пришло {len(out)}"
+        )
+    return Reply("\n".join(out), True, texts=out)
 
 
 # --- Распознавание -----------------------------------------------------------
@@ -301,6 +310,8 @@ class Line:
     translation: str | None = None
     seen: int = 0
     last_seen: float = 0.0
+    tries: int = 0
+    next_try: float = 0.0
 
 
 @dataclass
@@ -327,37 +338,50 @@ class Pipeline:
         self.recognizer: Recognizer | None = None
         self.mss = None
         self.errors = 0
+        self._gen = 0
 
     def start(self) -> None:
         if self.running:
             return
         self.running = True
-        self.thread = threading.Thread(target=self._loop, daemon=True)
+        self._gen += 1
+        gen = self._gen
+        self.thread = threading.Thread(target=self._loop, args=(gen,), daemon=True)
         self.thread.start()
 
     def stop(self) -> None:
+        # Номер поколения не даёт старому потоку (он мог ещё спать после stop)
+        # продолжить кадры рядом с новым после быстрого «стоп — старт».
         self.running = False
+        self._gen += 1
 
-    def _loop(self) -> None:
+    def _fail(self, gen: int, text: str) -> None:
+        if self._gen == gen:
+            self.running = False
+            self.out.put(("status", text))
+
+    def _loop(self, gen: int) -> None:
         self.out.put(("status", "захват экрана, первый запуск может занять время"))
         try:
             self.recognizer = Recognizer()
         except Exception as e:  # noqa: BLE001 — на экране это просто текст
-            self.out.put(("status", f"распознавание не запустилось: {e}"))
+            self._fail(gen, f"распознавание не запустилось: {e}")
             return
         try:
             self.mss = mss.mss()
         except Exception as e:  # noqa: BLE001
-            self.out.put(("status", f"захват экрана недоступен: {e}"))
+            self._fail(gen, f"захват экрана недоступен: {e}")
             return
 
-        while self.running:
+        while self.running and self._gen == gen:
             started = time.monotonic()
             try:
                 self._frame()
             except Exception as e:  # noqa: BLE001
                 self.errors += 1
                 self.out.put(("status", f"сбой в конвейере: {e}"))
+            if self._gen != gen:
+                break
             delay = SCAN_MS / 1000 - (time.monotonic() - started)
             if delay > 0:
                 time.sleep(delay)
@@ -399,23 +423,32 @@ class Pipeline:
         if len(self.lines) > MAX_LINES:
             self.lines = self.lines[-MAX_LINES:]
 
-        todo = [l for l in found if l.translation is None and l.seen == STABLE_SCANS]
+        # >=, а не ==: строка, пережившая сбой сети, должна получить повтор,
+        # а не выпасть из очереди навсегда; паузу задаёт next_try.
+        todo = [
+            l for l in found
+            if l.translation is None
+            and l.seen >= STABLE_SCANS
+            and now >= l.next_try
+        ]
         if todo:
             # Склеиваем в один запрос: строк на экране мало, а лимит DeepL
             # считается по запросам.
             reply = deep_l(self.cfg, [l.src for l in todo])
-            if reply.ok:
-                parts = reply.text.split("\n")
-                if len(parts) == len(todo):
-                    for line, text in zip(todo, parts):
-                        line.translation = text
-                else:
-                    self.out.put(
-                        ("status", f"DeepL вернул {len(parts)} строк на {len(todo)}")
-                    )
+            if reply.ok and len(reply.texts) == len(todo):
+                for line, text in zip(todo, reply.texts):
+                    line.translation = text
             else:
                 self.errors += 1
-                self.out.put(("status", reply.detail))
+                detail = (
+                    reply.detail
+                    if not reply.ok
+                    else f"DeepL вернул {len(reply.texts)} строк на {len(todo)}"
+                )
+                self.out.put(("status", detail))
+                for line in todo:
+                    line.tries += 1
+                    line.next_try = now + retry_delay_ms(line.tries)
 
         items = []
         for line in found:
@@ -671,7 +704,9 @@ class Panel(QWidget):
                 self.bridge.status.emit(str(payload))
 
     def on_items(self, items: list[Item], text: str) -> None:
-        self.overlay.set_items(items)
+        # После «Стоп» поток мог успеть досчитать последний кадр и прислать
+        # элементы в очередь: не воскрешаем оверлей на остановленном конвейере.
+        self.overlay.set_items(items if self.pipeline.running else [])
         self.status.setText(text)
 
     def on_status(self, text: str) -> None:
@@ -679,6 +714,7 @@ class Panel(QWidget):
         if text.startswith(("сбой", "распознавание не", "захват экрана недоступен")):
             log_error(text)
             self._set_running(False)
+            self.overlay.set_items([])
 
     def ask_key(self) -> bool:
         dlg = KeyDialog(self, self.cfg)

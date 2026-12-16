@@ -103,6 +103,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Тесты чистой логики
         run: python3 android-port/test_core.py
+      - name: Тесты отрисовки оверлея
+        run: python3 android-port/test_overlay.py
       - name: Убедиться, что в keys.py нет ключа
         run: grep -q 'DEEPL_KEY = ""' android-port/src/main/python/keys.py
       - name: Вшить ключ DeepL

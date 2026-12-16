@@ -17,6 +17,7 @@ from podstrochnik import (  # noqa: E402
     is_russian,
     looks_like_text,
     normalize,
+    retry_delay_ms,
     same_place,
 )
 
@@ -66,5 +67,10 @@ check(
 # Русский переводить нечего.
 check(is_russian("Привет, как дела"), "русский")
 check(not is_russian("Hello there, friend"), "английский")
+
+# Сбой сети не теряет строку: пауза перед повтором растёт, но упирается в 4×.
+check(retry_delay_ms(1) == 4000, "первый повтор через 4 с")
+check(retry_delay_ms(3) == 12000, "третий повтор через 12 с")
+check(retry_delay_ms(10) == 16000, "потолок паузы")
 
 print(f"в порядке: {checks} проверок")

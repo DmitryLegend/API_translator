@@ -135,6 +135,7 @@ class MainActivity(
             )
             self._refresh()
             return
+        self._hint = ""
         if Build.VERSION.SDK_INT >= 33:
             permission = Manifest.permission.POST_NOTIFICATIONS
             if (

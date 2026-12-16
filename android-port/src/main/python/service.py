@@ -18,7 +18,13 @@ import traceback
 from java import jint, jvoid, jarray, jbyte, static_proxy, Override
 from java.nio import ByteBuffer
 from android import R
-from android.app import Notification, NotificationChannel, NotificationManager, Service
+from android.app import (
+    Notification,
+    NotificationChannel,
+    NotificationManager,
+    PendingIntent,
+    Service,
+)
 from android.content import Context, Intent
 from android.content.pm import ServiceInfo
 from android.graphics import Bitmap, PixelFormat, Point
@@ -31,16 +37,12 @@ from android.view import Display, Surface
 from com.google.android.gms.tasks import Tasks
 from com.google.mlkit.vision.common import InputImage
 from com.google.mlkit.vision.text import TextRecognition
+from com.google.mlkit.vision.text.chinese import ChineseTextRecognizerOptions
+from com.google.mlkit.vision.text.japanese import JapaneseTextRecognizerOptions
+from com.google.mlkit.vision.text.korean import KoreanTextRecognizerOptions
 from com.google.mlkit.vision.text.latin import TextRecognizerOptions
 
-from core import (
-    Pipeline,
-    SCAN_MS,
-    SAMPLE_BAND_PX,
-    cjk_language,
-    median_color,
-    ring_points,
-)
+from core import Pipeline, SCAN_MS, cjk_language
 from keys import DEEPL_KEY
 from overlay import Overlay
 
@@ -59,17 +61,7 @@ STATE = {"running": False, "debug": "перевод ещё не запускал
 SERVICE_CLASS = "com.dmitrylegend.apitranslator.TranslateService"
 EXTRA_RESULT_CODE = "resultCode"
 EXTRA_RESULT_DATA = "resultData"
-
-def _to_signed(color: int) -> int:
-    """ARGB из Python int в знаковое 32-битное число.
-
-    median_color отдаёт положительное число вроде 0xFF2E4A3C (4.2 млрд),
-    а Java int живёт до 2.1 млрд. Chaquopy тогда передаёт цвет как long,
-    Paint выбирает setColor(long), читает из старших битов ColorSpace ID
-    и падает с IllegalArgumentException. Приведённое к знаку число влезает
-    в int, и Java вызывает нормальное setColor(int).
-    """
-    return color - 0x100000000 if color > 0x7FFFFFFF else color
+ACTION_STOP = "com.dmitrylegend.apitranslator.STOP"
 
 def _first_language(block):
     """Язык первого элемента строки; назвать его распознаватель не обязан."""
@@ -108,6 +100,8 @@ class TranslateService(
     _cap_w = 0
     _cap_h = 0
     _cap_deg = 0
+    _ocr_lang = "latin"
+    _tick = 0
 
     @Override(IBinder, [Intent])
     def onBind(self, intent):
@@ -116,6 +110,10 @@ class TranslateService(
     @Override(jint, [Intent, jint, jint])
     def onStartCommand(self, intent, flags, start_id):
         if intent is None:
+            self.stopSelf()
+            return Service.START_NOT_STICKY
+        # Кнопка «Остановить» в уведомлении приходит сюда же действием.
+        if intent.getAction() == ACTION_STOP:
             self.stopSelf()
             return Service.START_NOT_STICKY
         if self._running:
@@ -184,6 +182,8 @@ class TranslateService(
             self.stopSelf()
             return
         self._pipeline = Pipeline(self._deepl_key())
+        self._ocr_lang = "latin"
+        self._tick = 0
         self._running = True
         STATE["running"] = True
         STATE["debug"] = "перевод запущен"
@@ -270,40 +270,64 @@ class TranslateService(
         frame.copyPixelsFromBuffer(buf)
         return frame
 
+    def _read_text(self, bitmap, deg, lang):
+        recognizer = (
+            self._recognizer if lang == "latin"
+            else self._cjk_recognizer(lang)
+        )
+        result = Tasks.await_(
+            recognizer.process(InputImage.fromBitmap(bitmap, deg))
+        )
+        return self._readings_from(result)
+
+    def _read_frame(self, bitmap, deg):
+        self._tick += 1
+        readings = self._read_text(bitmap, deg, self._ocr_lang)
+        cjk_lang = None
+        for _box, src, _lang in readings:
+            cjk_lang = cjk_language(src) or cjk_lang
+        if self._ocr_lang == "latin":
+            if cjk_lang:
+                alt = self._read_text(bitmap, deg, cjk_lang)
+                if alt:
+                    self._ocr_lang = cjk_lang
+                    return alt
+                return readings
+            # Латинский движок на японском/китайском/корейском часто возвращает
+            # пусто. Тогда раз в несколько кадров пробуем CJK-модули и берём
+            # тот, что прочитал больше символов; выбранный язык кешируется.
+            if not readings and self._tick % 4 == 0:
+                best_lang, best = None, []
+                for candidate in ("ja", "zh", "ko"):
+                    try:
+                        found = self._read_text(bitmap, deg, candidate)
+                    except BaseException:
+                        continue
+                    if sum(len(src) for _, src, _ in found) > sum(
+                        len(src) for _, src, _ in best
+                    ):
+                        best_lang, best = candidate, found
+                if best_lang is not None and best:
+                    self._ocr_lang = best_lang
+                    return best
+        elif not readings:
+            # Экран сменился на латиницу или опустел — возвращаемся к latin.
+            self._ocr_lang = "latin"
+            return self._read_text(bitmap, deg, "latin")
+        return readings
+
     def _process_frame(self, bitmap, deg):
         now = SystemClock.elapsedRealtime()
         try:
-            result = Tasks.await_(
-                self._recognizer.process(InputImage.fromBitmap(bitmap, deg))
-            )
+            readings = self._read_frame(bitmap, deg)
         except BaseException as e:
             STATE["debug"] = "распознавание не удалось: %s: %s" % (
                 type(e).__name__,
                 e,
             )
             return
-        readings = self._readings_from(result)
-        # latin-детектор ML Kit CJK не видит: если нашли CJK — пробуем с клиентом,
-        # который умеет эти языки, и берём результат оттуда.
-        cjk_lang = None
-        for _box, src, _lang in readings:
-            cjk_lang = cjk_language(src) or cjk_lang
-        if cjk_lang:
-            try:
-                result = Tasks.await_(
-                    self._cjk_recognizer(cjk_lang).process(
-                        InputImage.fromBitmap(bitmap, deg)
-                    )
-                )
-                readings = self._readings_from(result)
-            except BaseException as e:
-                STATE["debug"] = "распознавание не удалось: %s: %s" % (
-                    type(e).__name__,
-                    e,
-                )
-                return
         items, changed, status = self._pipeline.frame(
-            readings, lambda b: self._sample_color(bitmap, b), now
+            readings, lambda b: 0xFF000000, now
         )
         STATE["debug"] = status
         # Оверлей создаётся один раз при старте: тумблер, включённый позже,
@@ -325,34 +349,6 @@ class TranslateService(
                 ((box.left, box.top, box.right, box.bottom), src, _first_language(block))
             )
         return readings
-
-    def _sample_color(self, bitmap, box):
-        """Цвет фона вокруг рамки: один getPixels на блок вместо точки за точкой.
-
-        getPixel — нативный вызов на каждую точку; для полосы в пару тысяч
-        точек это тысячи переходов в JNI на кадр. Читается прямоугольник
-        вокруг рамки одним вызовом, дальше берём из массива по индексам.
-        Точки за кадром отбрасываются здесь же: в массив их просто нет.
-        """
-        left, top, right, bottom = box
-        w = bitmap.getWidth()
-        h = bitmap.getHeight()
-        l = max(0, left - SAMPLE_BAND_PX)
-        t = max(0, top - SAMPLE_BAND_PX)
-        r = min(w, right + SAMPLE_BAND_PX + 1)
-        b = min(h, bottom + SAMPLE_BAND_PX + 1)
-        bw = r - l
-        bh = b - t
-        if bw <= 0 or bh <= 0:
-            return _to_signed(median_color([]))
-        buf = jarray(jint)(bw * bh)
-        bitmap.getPixels(buf, 0, bw, l, t, bw, bh)
-        samples = [
-            buf[(y - t) * bw + (x - l)]
-            for x, y in ring_points(left, top, right, bottom, SAMPLE_BAND_PX)
-            if l <= x < r and t <= y < b
-        ]
-        return _to_signed(median_color(samples))
 
     def _ensure_capture(self):
         projection = self._projection
@@ -425,11 +421,16 @@ class TranslateService(
                 CHANNEL_ID, "Перевод экрана", NotificationManager.IMPORTANCE_LOW
             )
         )
+        stop = Intent().setClassName(self, SERVICE_CLASS).setAction(ACTION_STOP)
+        stop_pending = PendingIntent.getService(
+            self, 0, stop, PendingIntent.FLAG_IMMUTABLE
+        )
         return (
             Notification.Builder(self, CHANNEL_ID)
             .setContentTitle("Перевод экрана")
             .setContentText("Идёт распознавание и перевод")
             .setSmallIcon(R.drawable.ic_menu_search)
+            .addAction(R.drawable.ic_menu_search, "Остановить", stop_pending)
             .build()
         )
 
@@ -453,14 +454,19 @@ class TranslateService(
     def _cjk_recognizer(self, lang: str):
         """ML Kit клиент для CJK: latin-детектор туда не заходит.
 
-        Клиент кешируется по языку: один и тот же (например, японский) не
-        пересоздаём на каждый кадр.
+        У каждого языка свой класс настроек (общего setLanguage в ML Kit нет),
+        поэтому и клиент кешируется по языку: один и тот же, например
+        японский, не пересоздаём на каждый кадр.
         """
         rec = self._cjk_recognizers.get(lang)
         if rec is None:
-            rec = TextRecognition.getClient(
-                TextRecognizerOptions.Builder().setLanguage(lang).build()
-            )
+            if lang == "zh":
+                options = ChineseTextRecognizerOptions.Builder().build()
+            elif lang == "ja":
+                options = JapaneseTextRecognizerOptions.Builder().build()
+            else:
+                options = KoreanTextRecognizerOptions.Builder().build()
+            rec = TextRecognition.getClient(options)
             self._cjk_recognizers[lang] = rec
         return rec
 

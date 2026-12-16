@@ -373,9 +373,9 @@ html.deck #dock { display: flex; }
         <i>Subtitles, but for everything on your screen.</i>
         <span>Субтитры — но для всего, что есть на экране.</span>
       </div>
-      <p class="lead">Открыли YouTube, игру или чужое приложение — Подстрочник распознаёт надписи, переводит их на русский и пишет перевод на место оригинала. Оригинал закрашивается цветом собственного фона, а не закрывается непрозрачной плашкой: картинка остаётся живой.</p>
+      <p class="lead">Открыли YouTube, игру или чужое приложение — Подстрочник распознаёт надписи, переводит их на русский и пишет перевод на место оригинала. Оригинал прикрывается полупрозрачной чёрной заливкой, перевод пишется белым поверх — картинка вокруг остаётся живой.</p>
       <p>
-        <a class="btn main" id="dlBtn" href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/app-release-python.apk">Скачать APK</a>
+        <a class="btn main" id="dlBtn" href="https://github.com/DmitryLegend/API_translator/releases/download/v11.0.0/app-release-python.apk">Скачать APK</a>
         <a class="btn" href="https://github.com/DmitryLegend/API_translator">Исходный код</a>
       </p>
       <div class="chips">
@@ -384,7 +384,7 @@ html.deck #dock { display: flex; }
         <span><b>arm64-v8a</b></span>
         <span><b>Python 3.14</b> Chaquopy</span>
         <span><b class="tests">63</b> проверок</span>
-        <span>обновлено <b id="dlDate">1 декабря 2026</b></span>
+        <span>обновлено <b id="dlDate">9 декабря 2026</b></span>
       </div>
     </div>
 
@@ -412,8 +412,8 @@ html.deck #dock { display: flex; }
 </section>
 
 <section id="idea">
-  <h2><span class="num">01</span>Плашка против фона</h2>
-  <p class="lead">Обычный экранный переводчик кладёт поверх кадра прямоугольник — и кусок сцены исчезает под серым блоком. Подстрочник берёт медианный цвет пикселей вокруг букв и закрашивает оригинал именно им. Двигай разделитель: слева плашка, справа заливка цветом фона.</p>
+  <h2><span class="num">01</span>Плашка против полупрозрачной заливки</h2>
+  <p class="lead">Обычный экранный переводчик кладёт поверх кадра непрозрачный серый прямоугольник — и кусок сцены исчезает под ним. Подстрочник заливает рамку полупрозрачным чёрным: текст оригинала не читается, но фон вокруг остаётся живым. Двигай разделитель: слева непрозрачная плашка, справа заливка как в приложении.</p>
 
   <div class="cols">
     <div>
@@ -424,7 +424,8 @@ html.deck #dock { display: flex; }
           <circle cx="300" cy="70" r="30" fill="#f6e3c4"/>
           <path d="M0 150 L90 108 L170 150 L250 112 L400 158 L400 170 L0 170 Z" fill="#6e5b49"/>
           <rect y="170" width="400" height="70" fill="#2e4a3c"/>
-          <text x="200" y="207" text-anchor="middle" font-family="Arial" font-size="17" font-weight="700" fill="#f3eee4">Привет, путник</text>
+          <rect x="40" y="182" width="320" height="38" rx="3" fill="#000" fill-opacity=".67"/>
+          <text x="200" y="207" text-anchor="middle" font-family="Arial" font-size="17" font-weight="700" fill="#fff">Привет, путник</text>
         </svg>
         <svg class="top" viewBox="0 0 400 240" preserveAspectRatio="none">
           <rect width="400" height="240" fill="url(#s2)"/>
@@ -435,7 +436,7 @@ html.deck #dock { display: flex; }
           <text x="200" y="207" text-anchor="middle" font-family="Arial" font-size="17" font-weight="700" fill="#fff">Привет, путник</text>
         </svg>
         <span class="tag" style="left:8px">Плашка</span>
-        <span class="tag" style="right:8px">Цветом фона</span>
+        <span class="tag" style="right:8px">Полупрозрачная</span>
         <div class="bar" id="cmpBar"></div>
         <input type="range" id="cmpRange" min="4" max="96" value="52" aria-label="Разделитель сравнения">
       </div>
@@ -443,25 +444,15 @@ html.deck #dock { display: flex; }
     </div>
 
     <div class="card">
-      <div class="row">
-        <label>СПОСОБ ВЗЯТЬ ЦВЕТ</label>
-        <div class="seg">
-          <button id="mMedian" class="on">Медиана</button><button id="mMean">Среднее</button>
-        </div>
-      </div>
-      <div class="row">
-        <label>ПОЛОСА ВОКРУГ РАМКИ <b id="bandVal">3 px</b></label>
-        <input type="range" id="band" min="1" max="6" value="3">
-      </div>
-      <div class="row"><label><span><input type="checkbox" id="glare"> Блик рядом с надписью</span></label></div>
-      <div class="swatch">
-        <div id="swatch" style="background:#2e4a3c"></div>
-        <div>
-          <div class="mono" id="swatchHex">#2E4A3C</div>
-          <div class="small" id="swatchNote">Медиана игнорирует одиночный яркий пиксель.</div>
-        </div>
-      </div>
-      <p class="small">В коде полоса идёт снаружи рамки и начинается с отступа в один пиксель: на самой границе ещё буквы, и медиана по ним ответила бы «текст тёмный», а не «фон такой-то».</p>
+      <label class="small mono">ДИЗАЙН ОВЕРЛЕЯ</label>
+      <ul>
+        <li>Заливка: чёрный с прозрачностью 67 % (0xAA000000).</li>
+        <li>Текст: белый полужирный, по центру рамки.</li>
+        <li>Кегль: высота строки оригинала, но не меньше 12 px.</li>
+        <li>Перенос по словам, интерлиньяж 0.92.</li>
+        <li>Двойной буфер и перерисовка только при изменении списка.</li>
+      </ul>
+      <p class="small">Так же выглядит десктопная версия. Функции медианы и полосы вокруг рамки остались в <span class="mono">core.py</span> и тестах, но текущий оверлей их не использует.</p>
     </div>
   </div>
 </section>
@@ -474,7 +465,7 @@ html.deck #dock { display: flex; }
     <div class="card"><div class="k">ШАГ 01</div><h3>Кадр</h3><p>Виртуальный дисплей отдаёт снимок. Размер спрашивается каждый кадр, при повороте захват пересоздаётся.</p><div class="m">ImageReader · RGBA_8888</div></div>
     <div class="card"><div class="k">ШАГ 02</div><h3>Распознавание</h3><p>ML Kit возвращает строки и координаты. Мусор отсеивается, русское пропускается.</p><div class="m">3 кадра стабильности</div></div>
     <div class="card"><div class="k">ШАГ 03</div><h3>Перевод</h3><p>В DeepL уходят только строки, которые держатся на экране. Пачками, а не по одной.</p><div class="m">до 40 строк в запросе</div></div>
-    <div class="card"><div class="k">ШАГ 04</div><h3>Оверлей</h3><p>Оригинал закрашен цветом фона, перевод вписан в рамку бинарным поиском по кеглю.</p><div class="m">перерисовка при изменении</div></div>
+    <div class="card"><div class="k">ШАГ 04</div><h3>Оверлей</h3><p>Оригинал прикрыт полупрозрачной чёрной заливкой, белый перевод пишется тем же кеглем (минимум 12 px).</p><div class="m">перерисовка при изменении</div></div>
   </div>
 
   <div class="cols">
@@ -544,10 +535,10 @@ html.deck #dock { display: flex; }
   <p class="lead">Это границы самой технологии: знать о них лучше до установки, а не после.</p>
   <div class="cols">
     <div>
-      <div class="lim hard"><h3>Только латиница, кириллица, греческий</h3><p>Так умеет встроенный движок ML Kit. Японский, корейский и китайский он не прочитает: нужен отдельный модуль, и он заметно тяжелее.</p></div>
+      <div class="lim hard"><h3>Шесть письменностей</h3><p>В APK встроены модули ML Kit для латиницы, кириллицы, греческого, китайского, японского и корейского. Остальные (арабская, хинди и т. п.) не подключены.</p></div>
       <div class="lim hard"><h3>Защищённое видео не переводится</h3><p>Netflix, YouTube Premium и часть игр рисуют картинку поверх всего, и снимок экрана в этом месте чёрный. Это ограничение Android.</p></div>
       <div class="lim"><h3>Задержка 1–2 секунды</h3><p>Кадр снимается, распознаётся, потом переводится по сети. Мгновенно не получится.</p></div>
-      <div class="lim"><h3>Длинные надписи обрезаются</h3><p>Шрифт уменьшается под рамку оригинала, а если не влезает даже минимальный — низ текста обрезается.</p></div>
+      <div class="lim"><h3>Длинный перевод может выйти за рамку</h3><p>Кегль равен высоте строки оригинала (минимум 12 px), текст переносится по словам; подгонки под высоту рамки нет — как в десктопной версии.</p></div>
       <div class="lim"><h3>Русский не переводится на русский</h3><p>Очевидный текст пропускается, чтобы не тратить лимит символов.</p></div>
       <div class="lim"><h3>Мусор от сжатого видео</h3><p>Распознавание иногда принимает текстуры и артефакты за буквы. Фильтр ловит большую часть, но не всё.</p></div>
     </div>
@@ -582,13 +573,13 @@ html.deck #dock { display: flex; }
   <h2><span class="num">07</span>Скачать</h2>
   <div class="card">
     <h3>Подстрочник для Android</h3>
-    <a class="btn main" id="dlBtn2" href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/app-release-python.apk">Скачать APK</a>
+    <a class="btn main" id="dlBtn2" href="https://github.com/DmitryLegend/API_translator/releases/download/v11.0.0/app-release-python.apk">Скачать APK</a>
     <div class="dl-meta">
-      версия <b id="dlVersion">10.0.0</b> · размер <b id="dlSize2">49,3 МБ</b> · от <b id="dlDate2">1 декабря 2026</b> · <b>Android 8.0+</b> · <b>arm64-v8a</b> · подпись <b>постоянная</b>
+      версия <b id="dlVersion">11.0.0</b> · размер <b id="dlSize2">49,3 МБ</b> · от <b id="dlDate2">9 декабря 2026</b> · <b>Android 8.0+</b> · <b>arm64-v8a</b> · подпись <b>постоянная</b>
     </div>
     <p class="small">Файл подписан одним ключом, поэтому следующие версии ставятся поверх без удаления. Если раньше стояла черновая сборка из артефактов Actions — её придётся удалить: у неё другая подпись.</p>
     <div class="sha">
-      <code id="sha">583e9142dce525ffc8d90475f8d2362b6e5b5de6742c0bd74b0deb41d2725a6c</code>
+      <code id="sha">cfd7f2bc6068025f4ef5d9368f0e7737323631d7d8293e7f63a1d69a7e78b50f</code>
       <button class="btn sm" id="copySha">Скопировать хеш</button>
     </div>
   </div>
@@ -596,10 +587,10 @@ html.deck #dock { display: flex; }
   <h3 style="margin-top:28px">Десктопная версия</h3>
   <p class="small">Та же идея на большом экране, PySide6. Пакеты лежат в том же релизе, что и Android-версия.</p>
   <div class="dl-files">
-    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/podstrochnik.exe">podstrochnik.exe <span>Windows · 128,5 МБ</span></a>
-    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/podstrochnik-win-x64.zip">podstrochnik-win-x64.zip <span>Windows · 125,5 МБ</span></a>
-    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/podstrochnik-x86_64.AppImage">podstrochnik-x86_64.AppImage <span>Linux · 191,3 МБ</span></a>
-    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v10.0.0/podstrochnik_amd64.deb">podstrochnik_amd64.deb <span>Debian/Ubuntu · 190,4 МБ</span></a>
+    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v11.0.0/podstrochnik.exe">podstrochnik.exe <span>Windows · 128,5 МБ</span></a>
+    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v11.0.0/podstrochnik-win-x64.zip">podstrochnik-win-x64.zip <span>Windows · 125,5 МБ</span></a>
+    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v11.0.0/podstrochnik-x86_64.AppImage">podstrochnik-x86_64.AppImage <span>Linux · 191,4 МБ</span></a>
+    <a href="https://github.com/DmitryLegend/API_translator/releases/download/v11.0.0/podstrochnik_amd64.deb">podstrochnik_amd64.deb <span>Debian/Ubuntu · 190,4 МБ</span></a>
   </div>
 
   <div class="note"><b>Собрать самому.</b> Добавьте в настройках репозитория секрет <span class="mono">DEEPL_API_KEY</span> и запушьте коммит в <span class="mono">main</span>: версия посчитается по изменённым файлам, а подписанный APK появится на странице Releases. Черновой артефакт <span class="mono">android-apk</span> лежит в Actions.</div>
@@ -642,60 +633,6 @@ $('cmpRange').addEventListener('input', function () {
   document.querySelector('.cmp .top').style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)';
   $('cmpBar').style.left = v + '%';
 });
-
-// ---------- цвет фона: медиана / среднее ----------
-var useMedian = true;
-var baseColor = [46, 74, 60];
-
-function toHex(n) {
-  var s = n.toString(16);
-  return (s.length < 2 ? '0' + s : s).toUpperCase();
-}
-
-function updateSwatch() {
-  var b = +$('band').value;
-  $('bandVal').textContent = b + ' px';
-
-  var total = 40 + b * 26;
-  var color = baseColor;
-  var note;
-
-  if ($('glare').checked) {
-    var bright = Math.round(total * 0.18);
-    if (useMedian) {
-      note = 'Медиана: блик занимает меньшинство полосы, цвет фона не поехал.';
-    } else {
-      var k = bright / total;
-      color = baseColor.map(function (v) { return Math.round(v + (255 - v) * k); });
-      note = 'Среднее: ' + bright + ' ярких пикселей из ' + total + ' увели цвет к белому — появится пятно.';
-    }
-  } else {
-    note = useMedian ? 'Медиана по полосе снаружи рамки.' : 'Среднее по полосе: без блика совпадает с медианой.';
-  }
-
-  var hex = '#' + toHex(color[0]) + toHex(color[1]) + toHex(color[2]);
-  $('swatch').style.background = hex;
-  $('swatchHex').textContent = hex;
-  $('swatchNote').textContent = note;
-}
-
-$('band').addEventListener('input', updateSwatch);
-$('glare').addEventListener('change', updateSwatch);
-$('mMedian').onclick = function () {
-  useMedian = true;
-  this.className = 'on';
-  $('mMean').className = '';
-  updateSwatch();
-};
-$('mMean').onclick = function () {
-  useMedian = false;
-  this.className = 'on';
-  $('mMedian').className = '';
-  updateSwatch();
-};
-// Браузер может восстановить значения полей после перезагрузки — приводим
-// подписи к тому, что реально стоит в элементах.
-updateSwatch();
 
 // ---------- модель конвейера ----------
 var counterNames = ['кадр', 'блоков', 'мусор', 'русских', 'строк в работе', 'показано', 'запросов DeepL'];
@@ -886,14 +823,14 @@ drawLog();
 var files = [
   { n: 'core.py', p: 'android-port/src/main/python/core.py', size: 20290,
     d: 'Вся чистая логика: фильтры, строки, конвейер, запрос к DeepL. Ни одной строчки Android — поэтому файл целиком покрыт тестами и запускается на обычном компьютере.',
-    list: ['Константы: SCAN_MS 700, STABLE_SCANS 3, LINE_TTL_MS 4000, BATCH 40', 'normalize, looks_like_text, is_russian, edit_distance_within', 'box_overlap, ring_points, median_color, luminance, fit_size', 'Класс Pipeline: один кадр → элементы отрисовки и статус'] },
-  { n: 'service.py', p: 'android-port/src/main/python/service.py', size: 18543,
+    list: ['Константы: SCAN_MS 700, STABLE_SCANS 3, LINE_TTL_MS 4000, BATCH 40', 'normalize, looks_like_text, is_russian, edit_distance_within', 'CJK-диапазоны: is_cjk, cjk_language', 'Класс Pipeline: один кадр → элементы отрисовки и статус, ретраи и кэш'] },
+  { n: 'service.py', p: 'android-port/src/main/python/service.py', size: 18819,
     d: 'Служба перевода: захват экрана, распознавание, рабочий поток. Служба только держит процесс живым, всё тяжёлое делается вне главного потока.',
-    list: ['startForeground вызывается раньше getMediaProjection', 'ImageReader в RGBA_8888, Bitmap собирается вручную с учётом rowStride', 'Захват пересоздаётся при смене размера или поворота', 'Java-списки обходятся явным итератором'] },
+    list: ['startForeground вызывается раньше getMediaProjection', 'ImageReader в RGBA_8888, Bitmap собирается вручную с учётом rowStride', 'Захват пересоздаётся при смене размера или поворота', 'ML Kit: latin + автопереключение на chinese/japanese/korean', 'Кнопка «Остановить» в уведомлении через ACTION_STOP'] },
   { n: 'overlay.py', p: 'android-port/src/main/python/overlay.py', size: 6863,
     d: 'Прозрачное окно поверх всего экрана. Рисование в Bitmap на рабочем потоке, главный поток только подменяет картинку через setImageBitmap.',
-    list: ['TYPE_APPLICATION_OVERLAY + NOT_TOUCHABLE и NOT_FOCUSABLE', 'ImageView вместо своего View: у статического прокси недоступен конструктор с аргументами', 'StaticLayout: includePad выключен, интерлиньяж 0.92', 'Двойной буфер: показанный Bitmap не трогается рабочим потоком'] },
-  { n: 'main.py', p: 'android-port/src/main/python/main.py', size: 11136,
+    list: ['TYPE_APPLICATION_OVERLAY + NOT_TOUCHABLE и NOT_FOCUSABLE', 'ImageView вместо своего View: у статического прокси недоступен конструктор с аргументами', 'PC-дизайн: заливка 0xAA000000, белый полужирный текст, кегль не меньше 12 px', 'StaticLayout: includePad выключен, интерлиньяж 0.92', 'Двойной буфер: показанный Bitmap не трогается рабочим потоком'] },
+  { n: 'main.py', p: 'android-port/src/main/python/main.py', size: 11160,
     d: 'Экран управления: одна кнопка, разрешения и диагностика. Телефон не даёт логов, поэтому всё, что пошло не так, показывается текстом и копируется в буфер обмена.',
     list: ['Запрос уведомлений, оверлея и захвата экрана по порядку', 'Причина падения процесса из ApplicationExitInfo', 'resultCode кладётся как jint: иначе служба прочитает ноль', 'Отчёт показывается один раз и не висит вечно'] },
   { n: 'interop.py', p: 'android-port/src/main/python/interop.py', size: 1291,
@@ -904,16 +841,19 @@ var files = [
     list: ['DEEPL_KEY пуст в репозитории', 'Секрет называется строго DEEPL_API_KEY', 'Без секрета сборка падает сразу и с понятным сообщением'] },
   { n: 'test_core.py', p: 'android-port/test_core.py', size: 21295,
     d: 'Проверки чистой логики. Гоняются без телефона и графики: python3 android-port/test_core.py.',
-    list: ['Наборы: строки, рамки, цвет, кегль, конвейер, ретрай, кэш', 'Проверяется то, что ломается тихо: поворот, медиана, похожесть строк', 'Сетевой код проверяется по контракту ошибки через заглушку urlopen', 'Запускаются в CI перед каждой сборкой'] },
-  { n: 'SPECS.md', p: 'android-port/SPECS.md', size: 28145,
+    list: ['Наборы: строки, рамки, цвет, кегль, CJK, конвейер, ретрай, кэш', 'Проверяется то, что ломается тихо: поворот, медиана, похожесть строк', 'Сетевой код проверяется по контракту ошибки через заглушку urlopen', 'Запускаются в CI перед каждой сборкой'] },
+  { n: 'test_overlay.py', p: 'android-port/test_overlay.py', size: 6846,
+    d: 'Проверки отрисовки оверлея без Android SDK: модули java/android подменяются заглушками.',
+    list: ['Заливка 0xAA000000 и белый текст', 'Кегль с полом 12 px и вертикальное центрирование', 'Двойной буфер и пропуск нулевой ширины'] },
+  { n: 'SPECS.md', p: 'android-port/SPECS.md', size: 29895,
     d: 'Спецификация порта, по которой написан код: константы, чистые функции, поведение конвейера. Написана методом чистой комнаты.',
     list: ['Раздел «Константы» — источник всех чисел в core.py', 'Раздел «Чистые функции» — контракт для тестов'] },
-  { n: 'podstrochnik.py', p: 'desktop/podstrochnik.py', size: 27077,
+  { n: 'podstrochnik.py', p: 'desktop/podstrochnik.py', size: 28750,
     d: 'Десктопная версия на PySide6: та же идея на большом экране, собирается в пакеты для Windows и Linux.',
     list: ['Пакеты: exe, zip, AppImage, deb', 'Сборка целиком в GitHub Actions'] },
-  { n: 'build.gradle.kts', p: 'android-port/build.gradle.kts', size: 3609,
+  { n: 'build.gradle.kts', p: 'android-port/build.gradle.kts', size: 3950,
     d: 'Конфигурация сборки Android-порта: Chaquopy, ML Kit, подпись из секретов CI.',
-    list: ['Chaquopy 17.2.0, Python 3.14, staticProxy для main и service', 'minSdk 26, compileSdk и targetSdk 36', 'abiFilters только arm64-v8a', 'ML Kit text-recognition 16.0.1', 'Подпись PKCS12 из четырёх секретов'] }
+    list: ['Chaquopy 17.2.0, Python 3.14, staticProxy для main и service', 'minSdk 26, compileSdk и targetSdk 36', 'abiFilters только arm64-v8a', 'ML Kit text-recognition 16.0.1 + модули chinese/japanese/korean', 'Подпись PKCS12 из четырёх секретов'] }
 ];
 
 function fmtSize(n) {

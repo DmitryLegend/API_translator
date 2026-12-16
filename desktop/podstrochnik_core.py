@@ -17,6 +17,12 @@ SAME_PLACE = 0.5        # порог перекрытия рамок, см. same
 ALLOWED_PUNCT = " .,!?;:'\"()-%+—…"
 MIN_BOX_PX = 26
 TARGET_LANG = "RU"
+RETRY_MS = 4_000        # пауза перед повтором перевода после сбоя сети
+
+
+def retry_delay_ms(tries: int) -> int:
+    """Пауза перед повтором растёт с числом попыток, но не больше чем в 4 раза."""
+    return RETRY_MS * min(max(tries, 1), 4)
 
 
 def normalize(s: str) -> str:
