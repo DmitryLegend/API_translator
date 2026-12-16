@@ -425,12 +425,21 @@ class TranslateService(
         stop_pending = PendingIntent.getService(
             self, 0, stop, PendingIntent.FLAG_IMMUTABLE
         )
+        icon = 0
+        try:
+            icon = self.getResources().getIdentifier(
+                "ic_stat_translate", "drawable", self.getPackageName()
+            )
+        except BaseException:
+            icon = 0
+        if not icon:
+            icon = R.drawable.ic_menu_search
         return (
             Notification.Builder(self, CHANNEL_ID)
             .setContentTitle("Перевод экрана")
             .setContentText("Идёт распознавание и перевод")
-            .setSmallIcon(R.drawable.ic_menu_search)
-            .addAction(R.drawable.ic_menu_search, "Остановить", stop_pending)
+            .setSmallIcon(icon)
+            .addAction(icon, "Остановить", stop_pending)
             .build()
         )
 

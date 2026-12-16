@@ -9,14 +9,20 @@
 
     <application
         android:name="com.chaquo.python.android.PyApplication"
-        android:label="Подстрочник Py"
-        android:icon="@android:drawable/sym_def_app_icon">
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Podstrochnik">
 
         <!-- Новый Compose-экран — точка входа; экран перевода на Python
              остаётся доступен по явному Intent из меню. -->
         <activity
             android:name="com.dmitrylegend.apitranslator.UiActivity"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@style/Theme.Podstrochnik"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -25,7 +31,8 @@
 
         <activity
             android:name="com.dmitrylegend.apitranslator.MainActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.Podstrochnik.Python" />
 
         <service
             android:name="com.dmitrylegend.apitranslator.TranslateService"
